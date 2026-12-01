@@ -1,87 +1,217 @@
 ---
-title: Github w pracy zespołowej
+title: Praca zespołowa z Git i GitHub
+description: Najprostszy i najbezpieczniejszy schemat pracy w parach na GitHubie (GitHub Flow) – bez ryzyka utraty kodu.
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
-## Gdy pracujesz z kolegą
-1. Na Githubie macie wspólne repo, gałąź `master` zdalną,
-2. Aktualizujesz dane na swojej lokalnej `master` z gałęzią `master` zdalną przez `git pull origin master`
-3. Chcesz pracować lokalnie nad wspólnym projektem, więc:
- - tworzysz lokalnie dodatkową gałąź `git switch -c moja-praca` (oczywiście nazwa *moja-praca* może być zastąpiona inną)
- - pracujesz na swojej gałęzi `moja-praca`
- - twój kolega w tym czasie może wypushować swoje commity na GitHuba, więc wasz projekt zaczyna mieć różne historie
- - na tej gałęzi zrobiłeś własne commity
-4. Chcesz wysłać swoje commity na GitHuba. Aby nie było konfliktów:
- - przełączas się u siebie lokalnie na master `git switch master`
- - aktualizujesz swoją lokalną gałąź `master` przez `git pull origin master`
- - teraz lokalnie dokonujesz dopasowania historii projektu `rebase`
-  - `git switch moja-praca` (przełączasz się na swoją pracę)
-  - `git rebase master` (uzgadniasz jej historię z aktualną historią `master`)
- - teraz lokalnie dokonujesz połączenia **bez zmiany historii** `merge`
-  - `git switch master`
-  - `git merge moja-praca`
- - teraz wysyłasz swoje master na GitHuba `git push origin master`
+# Praca zespołowa z Git i GitHub (GitHub Flow)
 
-Dzięki tej procedurze zmniejszycie prawdopodoństwo konfliktów
+Kiedy pracujesz nad projektem w parze lub zespole, oboje zmieniacie kod w tym samym czasie. Zamiast wysyłać wszystko bezpośrednio na główną gałąź i ryzykować nadpisanie swojej pracy, używamy najbezpieczniejszego standardu w branży IT – **GitHub Flow**.
 
+:::info Uwaga na nazwę głównej gałęzi
+W poniższej instrukcji główna gałąź nazywa się **`main`** (obecny standard na GitHubie). Jeśli Wasze repozytorium używa starszej nazwy **`master`**, po prostu wpisuj `master` wszędzie tam, gdzie widzisz `main`.
+:::
 
-:::important W pracy zespołowej najlepiej robić tak:
-- pracujesz na własnej gałęzi (np. `moja-praca`),
-- przed scaleniem robisz `rebase` tej gałęzi na `master`, żeby dopasować jej historię,
-- następnie na `master` robisz `merge` z gałęzią `moja-praca`,
-- na końcu pushujesz `master` na GitHuba.
-- pamiętaj o aktualizacji lokalnej gałezi `master`
+:::tip Najlepszy sposób na uniknięcie konfliktów (Zasada 0)
+Zanim otworzycie edytor kodu, **podzielcie się zadaniami na różne pliki** (np. jedna osoba robi formularz logowania, druga pasek nawigacji). Jeśli nie edytujecie dokładnie tych samych linijek w tym samym pliku, 90% konfliktów w ogóle się nie pojawi!
+:::
 
+---
+
+## Krok 1: Pobierz nowości i utwórz własną gałąź
+
+Zanim zaczniesz pisać kod, pobierz najnowszą wersję projektu i od razu „odskocz” na własną gałąź roboczą. **Nigdy nie pisz kodu bezpośrednio na `main`.**
+
+1. Przełącz się na główną gałąź i zaktualizuj ją:
+
+   ```bash
+   git switch main
+   git pull
+   ```
+
+2. Utwórz nową gałąź dla swojego zadania i przełącz się na nią:
+
+   ```bash
+   git switch -c dodanie-logowania
+   ```
+
+:::tip Jak nazywać gałęzie?
+Używaj krótkich nazw opisujących konkretne zadanie (małe litery, bez polskich znaków i spacji, używaj myślników), np. `ekran-glowny`, `poprawka-bazy`, `formularz-kontaktu`.
+:::
+
+---
+
+## Krok 2: Pracuj, commituj i rób kopię na GitHubie
+
+Pracujesz bezpiecznie na swojej gałęzi (`dodanie-logowania`). Twój kolega robi to samo na własnej gałęzi – nie przeszkadzacie sobie nawzajem.
+
+1. Regularnie zapisuj mniejsze etapy pracy:
+
+   ```bash
+   git add .
+   git commit -m "Dodanie pól login i hasło"
+   ```
+
+2. Wyślij swoją gałąź na GitHuba (przy pierwszym wysłaniu dodaj flagę `-u`):
+
+   ```bash
+   git push -u origin dodanie-logowania
+   ```
+
+   Przy każdym kolejnym wysłaniu na tej samej gałęzi wystarczy już samo:
+
+   ```bash
+   git push
+   ```
+
+:::info Dlaczego warto robić `git push` nawet przed końcem zadania?
+Wysyłanie własnej gałęzi **nie wpływa na `main`** i nie psuje projektu koledze. Działa natomiast jak bezpieczna kopia zapasowa w chmurze – idealna na koniec lekcji, gdy kończysz pracę na szkolnym komputerze.
+:::
+
+---
+
+## Krok 3: Otwórz Pull Request (PR) na GitHubie
+
+Gdy zadanie jest gotowe i wypchnięte na GitHuba, poproś kolegę o sprawdzenie kodu:
+
+1. Otwórz wspólne repozytorium na GitHubie w przeglądarce.
+2. Kliknij żółty/zielony przycisk **Compare & pull request**.
+3. Wpisz krótki tytuł i opis tego, co zostało zrobione.
+4. Po prawej stronie w sekcji **Reviewers** wybierz kolegę z pary.
+5. Kliknij **Create pull request**.
+
+GitHub automatycznie sprawdzi, czy Twój kod da się bezpiecznie połączyć z główną gałęzią.
+
+---
+
+## Krok 4: Sprawdzenie kodu i scalenie (Merge)
+
+Wybierz poniższą zakładkę w zależności od komunikatu, jaki zobaczysz na dole swojego Pull Requesta na GitHubie:
+
+<Tabs>
+    <TabItem value="no-conflict" label="✅ Brak konfliktów (najczęściej)" default>
+
+        GitHub wyświetla zielony komunikat: **This branch has no conflicts with the base branch**.
+
+        1. **Code Review:** Kolega przegląda Twoje zmiany na stronie GitHuba. Może dodać komentarze do konkretnych linijek (jeśli coś poprawisz, po prostu robisz nowy `git commit` i `git push` – Pull Request zaktualizuje się sam!).
+        2. **Zatwierdzenie:** Gdy kod jest w porządku, kolega klika **Review changes → Approve**.
+        3. **Scalenie:** Klikacie przycisk **Squash and merge** (lub **Merge pull request**), a następnie **Confirm**.
+        4. **Usunięcie starej gałęzi na serwerze:** Po scaleniu kliknij przycisk **Delete branch**, który pojawi się w tym samym miejscu.
+
+    :::tip Dlaczego „Squash and merge”?
+    Opcja **Squash and merge** łączy wszystkie Twoje drobne commity robocze (np. *"test"*, *"poprawka"*, *"teraz działa"*) w **jeden czysty commit** na gałęzi `main`. Dzięki temu historia projektu jest przejrzysta, a Ty nie musisz używać trudnej komendy `git rebase`.
+    :::
+
+    </TabItem>
+    <TabItem value="conflict" label="⚠️ GitHub zgłasza konflikt">
+
+        Kolega zdążył wcześniej scalić swoje zmiany do `main` i edytował te same linijki w tym samym pliku. **Bez paniki – nikt niczego nie stracił!**
+
+        Aby bezpiecznie rozwiązać konflikt lokalnie (bez przepisywania historii):
+
+        1. Pobierz najnowszy stan `main` z GitHuba:
+
+           ```bash
+           git switch main
+           git pull
+           ```
+
+        2. Wróć na swoją gałąź roboczą i włącz do niej aktualnego `main`:
+
+           ```bash
+           git switch dodanie-logowania
+           git merge main
+           ```
+
+        3. Git wskaże pliki z konfliktem. Otwórz je w swoim edytorze (np. VS Code / IntelliJ), wybierz poprawną wersję kodu i zapisz pliki.
+        4. Zatwierdź rozwiązanie konfliktu i wyślij normalnym `git push`:
+
+           ```bash
+           git add .
+           git commit -m "Rozwiązanie konfliktu z main"
+           git push
+           ```
+
+        Pull Request na GitHubie od razu zmieni kolor na zielony i będzie gotowy do scalenia!
+
+    </TabItem>
+</Tabs>
+
+---
+
+## Krok 5: Posprzątaj lokalnie przed kolejnym zadaniem
+
+Gdy Twój kod jest już scalony na GitHubie, zsynchronizuj swój komputer i usuń wykorzystaną gałąź roboczą:
+
+```bash
+git switch main
+git pull
+git branch -d dodanie-logowania
+```
+
+Teraz masz czysty, aktualny projekt i możesz wrócić do **Kroku 1**, tworząc gałąź dla kolejnego zadania.
+
+---
+
+## Dlaczego w parach unikamy `git rebase`?
+
+W internecie często spotkasz poradniki polecające `git rebase main`. W pracy zespołowej początkujących programistów bywa ono jednak pułapką:
+
+* **Przepisuje historię** – jeśli wcześniej wysłałeś gałąź przez `git push`, po `rebase` Git zablokuje zwykłe wysłanie i wymusi użycie niebezpiecznego `--force`.
+* **Mnoży konflikty** – przy `rebase` musisz rozwiązywać konflikty osobno dla każdego swojego commita. Przy `git merge main` rozwiązujesz konflikt **tylko raz**.
+
+Zastosowanie **GitHub Flow** (`git merge main` w razie konfliktu + **Squash and merge** na GitHubie) daje ten sam efekt czystej historii, ale bez ryzyka uszkodzenia repozytorium.
+
+---
+
+## Ściągawka – Złote zasady
+
+| Etap | Komendy |
+| :--- | :--- |
+| **Start zadania** | `git switch main` → `git pull` → `git switch -c nazwa-zadania` |
+| **Zapis i kopia w chmurze** | `git add .` → `git commit -m "opis"` → `git push -u origin nazwa-zadania` |
+| **Rozwiązanie konfliktu** | `git switch main` → `git pull` → `git switch nazwa-zadania` → `git merge main` |
+| **Sprzątanie po PR** | `git switch main` → `git pull` → `git branch -d nazwa-zadania` |
+
+:::caution Wskazówka dla lidera projektu (Ochrona gałęzi)
+W ustawieniach repozytorium na GitHubie (**Settings → Branches / Rules → Rulesets**) warto włączyć ochronę gałęzi `main` z opcją **Require a pull request before merging**. Wtedy GitHub fizycznie zablokuje przypadkowy `git push origin main` i wymusi bezpieczną pracę przez Pull Requesty.
 :::
 
 
 ---
+# Dopasowanie własnej gałęzi roboczej do głównej
 
-# Github w pracy zespołowej (*Workflow* z *Pull Requestami*)
+## 1. Sposób bezpieczny: `git merge`
+Będąc na swojej gałęzi roboczej (`moja-praca`), wpisujesz tylko:
+```bash
+git fetch origin
+git merge origin/main
+```
+- `git fetch origin` pobiera nowe commity z GitHuba w tle, nie zmieniając Twoich plików.
+- `git merge origin/main` dociąga nowości z main do Twojej gałęzi roboczej.
+- Jeśli pojawią się konflikty, rozwiązujesz je raz, robisz `git add .` i `git commit`.
 
-Gdy pracujesz z kolegą:
-- Na GitHubie macie wspólne repo, gałąź `master` (lub `main`) zdalną.
-- **Zawsze zaczynaj od aktualizacji danych** na swojej lokalnej gałęzi `master` z gałęzią zdalną przez:
-> `git pull origin master`
+Na koniec robisz zwykły `git push` — historia nie została przepisana,
+więc GitHub przyjmie zmiany bez problemu.
 
+## 2. Sposób na liniową historię: `git rebase` (świetny do pracy własnej)
+Będąc na swojej gałęzi roboczej (`moja-praca`), robisz:
+```bash
+git fetch origin
+git rebase origin/main
+```
+Git „zdejmuje” Twoje commity, przesuwa bazę gałęzi na najnowszy stan origin/main i
+nakłada Twoje zmiany od nowa na sam szczyt.
 
-## Chcesz pracować lokalnie nad wspólnym projektem
-- Tworzysz lokalnie dodatkową gałąź: `git switch -c moja-praca`
-(oczywiście nazwa `moja-praca` powinna opisywać to, co robisz, np. `dodanie-logowania`).
-- Pracujesz na swojej gałęzi i robisz własne `commit`y.
-- Twój kolega w tym czasie może "wypushować" swoje zmiany na GitHuba, więc wasz projekt zaczyna mieć różne historie.
+1. Jeśli gałąź była tylko lokalna: wysyłasz ją normalnie przez `git push -u origin moja-praca`.
+2. Jeśli gałąź była już wcześniej wypchnięta na GitHuba: zwykły `git push` zostanie odrzucony,
+bo zmieniły się hashe commitów. Musisz użyć:
 
-## Chcesz wysłać swoje commity na GitHuba. Aby nie było konfliktów:
-- Przełączasz się u siebie lokalnie na główną gałąź: `git switch master`
-- Pobierasz nowości od kolegi: `git pull origin master`
-- Wracasz na swoją gałąź: `git switch moja-praca`
-- Dopasowujesz swoją historię do zaktualizowanego mastera (nakładasz swoją pracę na to, co zrobił kolega):
-    - `git rebase master` (Jeśli wystąpią konflikty, rozwiązujesz je teraz lokalnie).
-
-
-## Jak pracować z Pull Request (Zamiast lokalnego Merge!):
-- Gdy historia jest już uporządkowana przez `rebase`, nie łączysz kodu lokalnie. Robisz to przez GitHuba!
-- Wysyłasz swoją gałąź na serwer: `git push origin moja-praca`
-- Otwierasz GitHuba w przeglądarce:
-    - We wspólnym repozytorium pojawi się zielony przycisk "Compare & pull request". Kliknij go.
-- Tworzysz *Pull Request* (PR):
-    - Nadajesz tytuł i krótko opisujesz, co zmieniłeś.
-    - W sekcji *Reviewers* (po prawej stronie) wybierasz swojego kolegę z zespołu.
-    - Klikasz "Create pull request".
-- *Code Review* (Sprawdzanie kodu):
-    - Twój kolega dostaje powiadomienie.
-    - Przegląda Twój kod, może dodać komentarze w konkretnych linijkach, poprosić o poprawki lub zatwierdzić zmiany
-  (*Approve*).
-- Scalenie (*Merge*):
-    - Gdy kolega zatwierdzi Twój kod, klikacie zielony przycisk "Merge pull request" bezpośrednio na stronie GitHuba.
-    - Twoja gałąź `moja-praca` zostaje oficjalnie włączona do master!
-
-
-## Sprzątanie po Pull Requeście:
-Gdy Twój kod jest już na GitHubie w gałęzi master:
-- Wracasz do terminala: `git switch master`
-- Pobierasz scalony projekt: `git pull origin master`
-- Usuwasz niepotrzebną już lokalną gałąź roboczą: `git branch -d moja-praca`
+```bash
+git push --force-with-lease
+```
 
 
 

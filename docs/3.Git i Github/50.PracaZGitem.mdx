@@ -1,0 +1,163 @@
+---
+title: Pierwsza praca z Gitem
+description: Praktyczne ćwiczenie krok po kroku – od utworzenia pierwszego repozytorium i commitów aż po podróż w czasie (detached HEAD).
+---
+
+# Pierwsza praca z Gitem (ćwiczenie)
+
+To ćwiczenie przeprowadzi Cię krok po kroku przez cały cykl pracy z lokalnym repozytorium: od utworzenia folderu, przez dodawanie plików i robienie commitów, aż po cofnięcie się do starszej wersji projektu.
+
+## Etap 1: Inicjalizacja repozytorium
+
+1. Utwórz nowy folder na projekt i wejdź do niego w terminalu:
+
+   ```bash
+   mkdir moj-pierwszy-projekt
+   cd moj-pierwszy-projekt
+   ```
+
+2. Zainicjalizuj puste repozytorium Git:
+
+   ```bash
+   git init
+   ```
+
+3. Sprawdź, co powstało w środku (flaga `-a` pokazuje również ukryte pliki i foldery):
+
+   ```bash
+   ls -a
+   ```
+
+   Zauważysz ukryty folder **`.git`** – to w nim Git będzie zapisywał całą historię projektu.
+
+## Etap 2: Pierwsze pliki i poczekalnia (*Staging Area*)
+
+4. Utwórz dwa puste pliki tekstowe:
+
+   ```bash
+   touch first.txt
+   touch second.txt
+   ```
+
+5. Sprawdź aktualny stan repozytorium:
+
+   ```bash
+   git status
+   ```
+
+   Oba pliki wyświetlą się na **czerwono** jako nieśledzone (*Untracked files*).
+
+6. Dodaj najpierw jeden plik do poczekalni (*Staging Area*), a potem pozostałe:
+
+   ```bash
+   git add first.txt
+   git add .
+   ```
+
+7. Ponownie sprawdź stan repozytorium (`git status`) – oba pliki są teraz na **zielono**, gotowe do commita.
+
+8. Otwórz plik `first.txt` i dopisz w nim krótką linijkę tekstu (np. *„Pierwsza linia”*):
+
+   ```bash
+   nano first.txt
+   ```
+
+   :::tip Jak zapisać i wyjść z edytora `nano`?
+   Naciśnij **`Ctrl + O`**, potwierdź nazwę pliku klawiszem **`Enter`**, a następnie wyjdź kombinacją **`Ctrl + X`**.
+   :::
+
+9. Sprawdź ponownie `git status`. Zobaczysz ciekawą rzecz: `first.txt` pojawi się jednocześnie na **zielono** (pusta wersja w poczekalni) i na **czerwono** (nowa, jeszcze niedodana zmiana w folderze roboczym).
+
+10. Dodaj najnowszą wersję pliku do poczekalni:
+
+    ```bash
+    git add .
+    ```
+
+## Etap 3: Pierwszy `commit` i konfiguracja
+
+11. Spróbuj zapisać swój pierwszy commit:
+
+    ```bash
+    git commit -m "First commit"
+    ```
+
+    :::info Dlaczego pierwszy commit może się nie udać?
+    Jeśli to Twój pierwszy raz z Gitem na tym komputerze, Git zatrzyma operację i poprosi o przedstawienie się (`Author identity unknown`).
+    :::
+
+12. Skonfiguruj swoje dane dla tego repozytorium (lub dodaj flagę `--global`, aby ustawić je dla wszystkich projektów):
+
+    ```bash
+    git config user.name "Twoje Imię"
+    git config user.email "twojemail@example.com"
+    ```
+
+13. Ponownie wykonaj pierwszy commit i sprawdź stan repozytorium:
+
+    ```bash
+    git commit -m "First commit"
+    git status
+    ```
+
+    Komunikat `nothing to commit, working tree clean` oznacza, że wszystkie zmiany zostały bezpiecznie zapisane.
+
+## Etap 4: Drugi `commit` i skrót `-am`
+
+14. Ponownie edytuj plik `first.txt` (`nano first.txt`) i dopisz w nim **drugą linię tekstu**.
+
+15. Sprawdź `git status` (plik `first.txt` jest oznaczony jako `modified`).
+
+16. Zamiast wpisywać osobno `git add .` i `git commit -m`, użyj szybkiego połączenia obu kroków:
+
+    ```bash
+    git commit -am "Add second line to first.txt"
+    ```
+
+    :::warning Uwaga na flagę `-a` w `git commit -am`
+    Skrót `-am` działa **tylko dla plików, które Git już wcześniej śledził**. Jeśli utworzysz zupełnie nowy plik, musisz go najpierw dodać tradycyjnym `git add`.
+    :::
+
+17. Wylistuj historię swoich commitów:
+
+    ```bash
+    git log
+    ```
+
+    *(Możesz też użyć krótszej wersji: `git log --oneline`. Aby wyjść z widoku logów, naciśnij klawisz **`q`**).*
+
+## Etap 5: Podróż w czasie (*detached HEAD*)
+
+18. Sprawdź aktualną zawartość pliku `first.txt` (powinny być w nim **dwie linie**):
+
+    ```bash
+    cat first.txt
+    ```
+
+19. Skopiuj z `git log` krótki identyfikator (pierwsze 7 znaków hasha) swojego **pierwszego commita** i przenieś się do niego w czasie:
+
+    ```bash
+    git checkout <hash-pierwszego-commita>
+    ```
+
+    :::note Czym jest stan `detached HEAD`?
+    Git wyświetli komunikat o wejściu w stan **`detached HEAD`**. Oznacza to, że nie stoisz teraz na żadnej gałęzi, tylko oglądasz konkretny punkt z przeszłości. Możesz swobodnie przeglądać pliki i uruchamiać kod, ale **nie wprowadzaj w tym stanie nowych zmian**, bo nie trafią one na główną gałąź.
+    :::
+
+20. Ponownie sprawdź zawartość pliku `first.txt`:
+
+    ```bash
+    cat first.txt
+    ```
+
+    Druga linia zniknęła – widzisz dokładnie taki stan pliku, jaki był w momencie pierwszego commita!
+
+21. Wróć do „teraźniejszości” (wyjdź ze stanu `detached HEAD`), przełączając się z powrotem na główną gałąź (`main` lub `master`):
+
+    ```bash
+    git switch main
+    ```
+
+    *(Jeśli Twoje repozytorium ma gałąź `master`, wpisz `git switch master` lub `git checkout master`).*
+
+22. Sprawdź `cat first.txt` po raz ostatni – druga linia wróciła na swoje miejsce. Gratulacje, właśnie odbyłeś swoją pierwszą podróż w czasie w Gicie!

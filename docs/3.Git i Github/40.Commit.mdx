@@ -1,0 +1,117 @@
+---
+title: Commit i Staging Area
+description: Czym jest poczekalnia (Staging Area), jak tworzyć dobre commity oraz jakich czasowników używać w opisach zmian.
+---
+
+# `commit` i *Staging Area*
+
+## 1. Przed commitem: czym jest *Staging Area* (poczekalnia)?
+
+Zanim Twoje zmiany trafią na stałe do historii projektu, przechodzą przez trzy etapy:
+
+```text
+Obszar roboczy          Poczekalnia              Repozytorium Git
+(Working Directory)     (Staging Area / Index)   (Historia commitów)
+        │                        │                        │
+        │  ─── git add ───────►  │  ─── git commit ────►  │
+        │                        │                        │
+```
+
+:::note Trzy obszary pracy w Gicie
+- **Obszar roboczy (*Working Directory*)** – folder na Twoim dysku, w którym normalnie pracujesz: tworzysz, edytujesz i usuwasz pliki.
+- **Poczekalnia (*Staging Area* / *Index*)** – pośredni, tymczasowy obszar między folderem roboczym a historią repozytorium. To tutaj **wybierasz i przygotowujesz** konkretne pliki, które mają trafić do najbliższego commita.
+- **Repozytorium Git** – trwała historia projektu. Gdy wykonujesz `commit`, zawartość poczekalni zostaje w niej na stałe zapisana.
+:::
+
+### Jak dodać pliki do poczekalni?
+
+Poczekalnia istnieje automatycznie w każdym repozytorium Git – wystarczy umieścić w niej wybrane pliki:
+
+- Dodanie **wszystkich** zmienionych i nowych plików:
+  ```bash
+  git add .
+  ```
+- Dodanie **jednego, wybranego** pliku:
+  ```bash
+  git add <nazwa-pliku>
+  ```
+
+### Jak sprawdzić stan poczekalni i repozytorium?
+
+```bash
+git status
+```
+
+Git wyświetli na **czerwono** pliki zmienione w obszarze roboczym, a na **zielono** pliki znajdujące się już w poczekalni (gotowe do commita).
+
+---
+
+## 2. Czym jest `commit`?
+
+**`commit`** to trwałe zapisanie zmian z poczekalni w historii lokalnego repozytorium. To najważniejszy element systemu kontroli wersji – działa jak punkt zapisu (*snapshot*), do którego zawsze możesz wrócić.
+
+:::tip Co zawiera każdy `commit`?
+- **Zapisane zmiany w plikach** – dodane, zmodyfikowane lub usunięte linie kodu.
+- **Opis zmian (*commit message*)** – krótki komentarz wyjaśniający, **co** zostało zmienione i **dlaczego**.
+- **ID commita** – unikalny identyfikator (hash SHA-1), pozwalający jednoznacznie wskazać tę konkretną wersję.
+- **Metadane** – autora oraz dokładną datę i godzinę zapisu.
+:::
+
+### Jak utworzyć commita?
+
+```bash
+git commit -m "Opis wprowadzonych zmian"
+```
+
+---
+
+## 3. Jak pisać dobre opisy commitów?
+
+Dobry opis commita oszczędza godziny pracy Tobie i Twojemu zespołowi, gdy za miesiąc będziecie szukać przyczyny błędu w historii projektu.
+
+### Złote zasady opisu (*commit message*)
+
+1. **Zwięzłość i jasność** – najlepiej zmieścić się w **maksymalnie 50 znakach** w pierwszej linii.
+2. **Tryb rozkazujący** – pisz tak, jakbyś wydawał polecenie, np. *„Add login form”* / *„Dodaj formularz logowania”* (zamiast *„Added...”* / *„Dodałem...”*).
+3. **Atomowość (jeden commit = jedna logiczna zmiana)** – nie wrzucaj w jeden commit poprawki błędu, zmiany kolorów i nowego formularza.
+4. **Konkret („co” i „dlaczego”)** – opis ma mówić o efekcie zmiany, a nie tylko o tym, że „coś się zmieniło”.
+
+### Dobre vs złe przykłady
+
+| ✅ Dobre opisy commitów | ❌ Złe opisy commitów (zbyt ogólne) |
+| :--- | :--- |
+| `Fix bug causing 500 error on user profile page` | *Fixed bugs* |
+| `Add user authentication via OAuth` | *Changes made to authentication* |
+| `Update README to include setup instructions` | *Update* |
+| `Refactor database queries to improve performance` | *Refactor* |
+| `Remove deprecated API endpoints` | *Miscellaneous fixes* |
+
+---
+
+## 4. 10 najpopularniejszych czasowników w commitach
+
+W projektach informatycznych standardem jest pisanie commitów po angielsku. Poniższa tabela to gotowa ściągawka czasowników, które pokryją 95% Twojej codziennej pracy:
+
+| Czasownik | Zastosowanie | Przykład |
+| :--- | :--- | :--- |
+| **`Add`** | Dodanie nowej funkcji lub pliku | *Add login functionality* |
+| **`Fix`** | Naprawienie błędu | *Fix null pointer exception in login form* |
+| **`Update`** | Zaktualizowanie istniejącej funkcji, pliku lub bibliotek | *Update dependencies to latest versions* |
+| **`Remove`** | Usunięcie pliku lub zbędnej funkcjonalności | *Remove unused CSS classes* |
+| **`Refactor`** | Poprawa struktury kodu bez zmiany jego działania | *Refactor user authentication logic* |
+| **`Improve`** | Ulepszenie istniejącego rozwiązania | *Improve performance of data fetching* |
+| **`Optimize`** | Optymalizacja pod kątem szybkości lub pamięci | *Optimize image loading for faster page render* |
+| **`Clean`** | Posprzątanie niepotrzebnych lub przestarzałych elementów | *Clean up old configuration files* |
+| **`Implement`** | Wdrożenie nowej funkcji lub algorytmu | *Implement password reset functionality* |
+| **`Test`** | Dodanie lub aktualizacja testów | *Test user login with new validation rules* |
+
+---
+
+## Ściągawka – najważniejsze komendy
+
+| Czynność | Komenda |
+| :--- | :--- |
+| Sprawdzenie stanu plików i poczekalni | `git status` |
+| Dodanie jednego pliku do poczekalni | `git add <nazwa-pliku>` |
+| Dodanie wszystkich zmian do poczekalni | `git add .` |
+| Zapisanie zmian w historii (commit) | `git commit -m "Opis zmian"` |

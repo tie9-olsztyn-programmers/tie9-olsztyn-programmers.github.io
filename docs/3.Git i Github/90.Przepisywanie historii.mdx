@@ -1,0 +1,127 @@
+---
+title: Rebase – przepisywanie historii
+description: Jak działa git rebase, jak bezpiecznie z niego korzystać oraz jak rozwiązywać konflikty podczas przepisywania historii.
+---
+
+# `git rebase` – przepisywanie historii
+
+**`git rebase`** to polecenie, które zmienia **bazę** (punkt startowy) Twojej gałęzi. Przepisuje historię commitów w taki sposób, aby wyglądało, że Twoja gałąź powstała dopiero teraz – na końcu najnowszych zmian z innej gałęzi.
+
+:::info `git rebase main` po ludzku
+* „Weź moją gałąź `druga` i ustaw ją tak, jakby wszystkie jej commity zostały wykonane dopiero **po** najnowszych commitach z `main`.”
+* Inaczej mówiąc: „Odepnij moje commity i doklej je na sam koniec gałęzi `main`.”
+:::
+
+:::danger Złota zasada `rebase`
+`git rebase` **przepisuje historię i nadaje commitom nowe identyfikatory (hashe)**. Nigdy nie wykonuj `rebase` na gałęziach, które zostały już wypchnięte na GitHuba i nad którymi pracują inne osoby – spowoduje to poważne rozjazdy w repozytorium zespołu.
+:::
+
+## Jak działa `git rebase` na schemacie?
+
+Załóżmy, że od gałęzi `main` odbiła gałąź `druga`, a w międzyczasie na obu pojawiły się nowe commity:
+
+```text
+Przed rebase:
+(main)   A --- B --- C --- F
+                      \
+(druga)                D --- E
+
+Po wykonaniu na gałęzi `druga` polecenia `git rebase main`:
+(main)   A --- B --- C --- F
+                            \
+(druga)                      D' --- E'
+```
+
+Zwróć uwagę na apostrofy przy **`D'`** i **`E'`**: to są **nowe commity** z identycznymi zmianami w plikach, ale z nowymi hashami, osadzone bezpośrednio za commitem `F`. Historia staje się idealnie liniowa.
+
+---
+
+## Scenariusz 1: `rebase` bez konfliktu
+
+*(Jeśli Twoje repozytorium używa nazwy `master` zamiast `main`, wpisuj `master` w poniższych poleceniach).*
+
+1. Utwórz nowe repozytorium (`git init`).
+2. Utwórz plik `nowy.txt`, wpisz w nim pierwszą linijkę tekstu i zacommituj go.
+3. Zmień zawartość pliku `nowy.txt` i zacommituj te zmiany (masz teraz 2 commity na `main`).
+4. Utwórz gałąź `druga` i od razu się na nią przełącz:
+   ```bash
+   git switch -c druga
+   ```
+5. Utwórz plik `abc.txt` i zacommituj go na gałęzi `druga`.
+6. Dopisz nowy tekst do pliku `abc.txt` i zacommituj tę zmianę.
+7. Sprawdź historię obu gałęzi na jednym grafie:
+   ```bash
+   git log --oneline --graph --all
+   ```
+8. Wróć na główną gałąź (`git switch main`), utwórz plik `trzeci.txt` i zacommituj go.
+9. Dopisz tekst do pliku `trzeci.txt` i ponownie zacommituj zmianę na `main`.
+10. Ponownie sprawdź graf historii (`git log --oneline --graph --all`) – zobaczysz, że `main` i `druga` rozeszły się (każda ma po 2 różne commity od wspólnego przodka).
+11. Przełącz się z powrotem na gałąź `druga`:
+    ```bash
+    git switch druga
+    ```
+12. Będąc na gałęzi `druga`, wykonaj `rebase` względem `main`:
+    ```bash
+    git rebase main
+    ```
+13. Sprawdź ponownie historię (`git log --oneline --graph --all`). Commity z gałęzi `druga` znalazły się teraz w jednej linii **nad** commitami z `main`.
+
+---
+
+## Scenariusz 2: `rebase` z konfliktem
+
+**Kontynuujemy** pracę w tym samym repozytorium z gałęziami `main` oraz `druga`.
+
+14. Przełącz się na gałąź `main`:
+    ```bash
+    git switch main
+    ```
+15. Edytuj plik `nowy.txt` – zmień zawartość **pierwszej linii** i zacommituj zmianę.
+16. Przełącz się na gałąź `druga` (`git switch druga`).
+17. Również edytuj **pierwszą linię** pliku `nowy.txt`, wpisując w niej inny tekst, i zacommituj zmianę.
+18. Będąc na gałęzi `druga`, uruchom przepisanie historii:
+    ```bash
+    git rebase main
+    ```
+19. **Git zatrzyma proces i zgłosi konflikt w pliku `nowy.txt`.** Rozwiąż go krok po kroku:
+    * otwórz plik `nowy.txt` i wybierz właściwą wersję tekstu,
+    * usuń wszystkie znaczniki konfliktu (`<<<<<<<`, `=======`, `>>>>>>>`),
+    * zapisz plik i dodaj go do poczekalni:
+      ```bash
+      git add nowy.txt
+      ```
+    * kontynuuj przepisywanie historii:
+      ```bash
+      git rebase --continue
+      ```
+
+:::tip Edytor tekstu podczas `--continue`
+Po wpisaniu `git rebase --continue` Git może otworzyć w terminalu edytor (np. Vim lub Nano) z prośbą o potwierdzenie opisu commita. Po prostu zapisz i wyjdź (w Vim: `Esc`, potem `:wq` i `Enter`; w Nano: `Ctrl+O`, `Enter`, `Ctrl+X`).
+:::
+
+20. Sprawdź zawartość pliku `nowy.txt` na gałęzi `druga` – zawiera już Twoją rozwiązaną wersję.
+21. Przełącz się na główną gałąź (`git switch main`) i sprawdź zawartość `nowy.txt` (tu nadal jest starsza wersja z `main`).
+22. Połącz dopasowaną gałąź `druga` z `main`:
+    ```bash
+    git merge druga
+    ```
+    Ponieważ historia została wcześniej wyprostowana przez `rebase`, Git wykona czysty **Fast-Forward** (bez tworzenia dodatkowego *merge commita*).
+23. Sprawdź ostateczną zawartość pliku `nowy.txt` oraz czysty, liniowy wykres w `git log --oneline --graph --all`.
+
+:::warning Przycisk ratunkowy
+Jeśli podczas rozwiązywania konfliktu przy `rebase` coś pójdzie nie tak i chcesz bezpiecznie cofnąć całą operację do stanu wyjściowego, wpisz:
+```bash
+git rebase --abort
+```
+:::
+
+---
+
+## Ściągawka
+
+| Czynność | Komenda |
+| :--- | :--- |
+| Przepisanie obecnej gałęzi na koniec `main` | `git rebase main` |
+| Dokończenie po rozwiązaniu konfliktu | `git add <plik>` → `git rebase --continue` |
+| Anulowanie problematycznego `rebase` | `git rebase --abort` |
+| Podgląd drzewa commitów wszystkich gałęzi | `git log --oneline --graph --all` |

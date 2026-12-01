@@ -1,0 +1,92 @@
+---
+title: Repozytorium (repository)
+description: Czym jest repozytorium Git, jak je utworzyć lub sklonować oraz jak poprawnie dodawać i zapisywać w nim pliki.
+---
+
+# Repozytorium (*repository*)
+
+## Definicja – co to jest repozytorium?
+
+**Repozytorium** (często w skrócie nazywane po prostu ***repo***) to specjalny katalog projektu, w którym Git przechowuje:
+* wszystkie aktualne pliki Twojego projektu,
+* pełną historię wprowadzonych zmian (commity, gałęzie, autorów).
+
+Repozytorium może występować w dwóch miejscach:
+* **Lokalne** – znajduje się na dysku Twojego komputera.
+* **Zdalne (*remote*)** – znajduje się na zewnętrznym serwerze (np. **GitHub**, GitLab, Bitbucket), co ułatwia tworzenie kopii zapasowych i współpracę w zespole.
+
+:::info Gdzie Git chowa całą historię?
+Kiedy folder staje się repozytorium, Git tworzy w nim ukryty podfolder **`.git`**. To właśnie w nim zapisana jest cała „magia” (historia commitów i gałęzie). **Nigdy nie usuwaj folderu `.git`**, bo stracisz historię projektu i folder przestanie być repozytorium!
+:::
+
+## 1. Tworzenie nowego repozytorium lokalnego
+
+Jeśli masz już na komputerze folder ze swoim projektem (lub pusty folder) i chcesz zacząć śledzić go za pomocą Gita:
+
+1. Otwórz terminal w tym folderze.
+2. Wpisz polecenie inicjalizujące repozytorium:
+
+```bash
+git init
+```
+
+Od tego momentu folder jest lokalnym repozytorium Git.
+
+:::warning Nie zagnieżdżaj repozytoriów!
+Nigdy nie wykonuj `git init` w folderze, który znajduje się wewnątrz innego repozytorium (ani na całym Pulpicie / dysku C). Zawsze uruchamiaj tę komendę dokładnie w głównym folderze konkretnego projektu.
+:::
+
+## 2. Klonowanie istniejącego repozytorium
+
+Jeśli projekt już istnieje na GitHubie (np. utworzył go nauczyciel lub kolega z zespołu) i chcesz pobrać jego pełną kopię na swój komputer, użyj polecenia `git clone`:
+
+```bash
+git clone https://github.com/uzytkownik/projekt.git
+```
+
+Co dokładnie robi `git clone`?
+* Automatycznie tworzy nowy folder o nazwie projektu (np. `projekt`).
+* Pobiera wszystkie pliki oraz pełną historię zmian.
+* Od razu łączy lokalne repozytorium ze zdalnym adresem (`origin`), dzięki czemu możesz później korzystać z `git pull` i `git push`.
+
+## 3. Dodawanie i zapisywanie plików w repozytorium
+
+Zapisanie pliku w historii repozytorium składa się zawsze z **dwóch kroków**:
+
+### Krok A: Dodanie plików do poczekalni (*Staging Area*)
+Zanim Git zapisze zmiany na stałe, musisz wskazać, które pliki chcesz uwzględnić w najbliższym commicie:
+
+* Dodanie **jednego, wybranego pliku**:
+  ```bash
+  git add nazwa-pliku.txt
+  ```
+* Dodanie **wszystkich zmienionych i nowych plików** w folderze:
+  ```bash
+  git add .
+  ```
+
+### Krok B: Zatwierdzenie zmian w repozytorium (`commit`)
+Dopiero polecenie `commit` trwale zapisuje pliki z poczekalni w historii repozytorium:
+
+```bash
+git commit -m "Dodanie pierwszego pliku projektu"
+```
+
+:::tip Twój najlepszy przyjaciel: `git status`
+Nie pamiętasz, które pliki zostały zmienione, a które są już w poczekalni? W dowolnym momencie wpisz:
+```bash
+git status
+```
+Git wypisze na **czerwono** pliki nieśledzone/zmienione, a na **zielono** pliki gotowe do zacommitowania.
+:::
+
+## Ściągawka – najważniejsze komendy
+
+| Czynność | Komenda |
+| :--- | :--- |
+| Utworzenie nowego repozytorium w bieżącym folderze | `git init` |
+| Pobranie (sklonowanie) repozytorium z GitHuba | `git clone <adres-url>` |
+| Sprawdzenie stanu plików w repozytorium | `git status` |
+| Dodanie wybranego pliku do poczekalni | `git add <nazwa-pliku>` |
+| Dodanie wszystkich zmian do poczekalni | `git add .` |
+| Trwałe zapisanie zmian w historii repozytorium | `git commit -m "Opis zmian"` |

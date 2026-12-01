@@ -1,0 +1,136 @@
+---
+title: Branches (gałęzie) w Git
+description: Tworzenie, przełączanie, usuwanie i synchronizacja gałęzi lokalnych oraz zdalnych na GitHubie.
+---
+
+# Branches (gałęzie) w Git
+
+## Co to jest *branch* (gałąź lokalna)?
+
+:::note Gałąź jako tor kolejowy
+- **`main` / `master`** – główny tor kolejowy (stabilna, działająca wersja projektu).
+- **`branch`** – bocznica, na której możesz bezpiecznie testować nowe pomysły.
+- **`commit`** – kolejne stacje, przez które przejeżdża pociąg.
+- **`merge`** – zjazd z bocznicy z powrotem na główny tor.
+
+Dzięki gałęziom eksperymentujesz na bocznicy, nie blokując ani nie psując głównej linii ruchu.
+:::
+
+---
+
+## Praca z gałęziami lokalnymi
+
+### 1. Sprawdzanie gałęzi
+Aby zobaczyć listę lokalnych gałęzi i sprawdzić, na której obecnie jesteś (oznaczona gwiazdką `*`), wpisz:
+
+```bash
+git branch
+```
+
+### 2. Tworzenie nowej gałęzi
+Możesz utworzyć gałąź na dwa sposoby:
+
+- **Samo utworzenie gałęzi** (zostajesz na obecnej):
+  ```bash
+  git branch <nazwa-galezi>
+  ```
+- **Utworzenie i natychmiastowe przełączenie** (najwygodniejszy i najczęściej używany sposób):
+  ```bash
+  git switch -c <nazwa-galezi>
+  ```
+
+:::tip Jak nazywać gałęzie?
+Stosuj konwencję ***kebab-case***: same małe litery, bez polskich znaków i spacji, a słowa łącz myślnikiem `-`, np. `feature-login`, `poprawka-menu`, `ekran-glowny`.
+:::
+
+### 3. Przełączanie się między gałęziami
+```bash
+git switch <nazwa-galezi>
+```
+
+### 4. Usuwanie gałęzi lokalnej
+- **Bezpieczne usuwanie** – Git usunie gałąź tylko wtedy, gdy jej zmiany zostały już scalone (*zmergowane*):
+  ```bash
+  git branch -d <nazwa-galezi>
+  ```
+- **Wymuszone usuwanie (*force delete*)** – usuwa gałąź bez względu na to, czy została scalona (używaj ostrożnie, gdy chcesz po prostu porzucić eksperyment):
+  ```bash
+  git branch -D <nazwa-galezi>
+  ```
+
+:::warning Uwaga na usuwanie aktywnej gałęzi
+Nie możesz usunąć gałęzi, na której aktualnie się znajdujesz. Najpierw przełącz się na inną (np. `git switch main`), a dopiero potem użyj `git branch -d`.
+:::
+
+---
+
+## Gałęzie na GitHubie (gałęzie zdalne)
+
+### 1. Wysyłanie lokalnej gałęzi na GitHuba (`push`)
+Gdy utworzysz gałąź u siebie i chcesz ją wysłać do zdalnego repozytorium:
+
+```bash
+git push -u origin <nazwa-galezi>
+```
+
+Co oznaczają poszczególne elementy?
+- **`-u` (`--set-upstream`)** – trwale łączy Twoją lokalną gałąź ze zdalną. Dzięki temu przy kolejnych wysyłaniach na tej gałęzi wystarczy wpisać samo `git push`.
+- **`origin`** – domyślna nazwa zdalnego repozytorium (Twojego projektu na GitHubie).
+- **`<nazwa-galezi>`** – nazwa gałęzi lokalnej, którą wysyłasz.
+
+:::info Ciekawostka
+Aby wysłać gałąź poleceniem `git push origin <nazwa-galezi>`, nie musisz być na nią przełączony – możesz wysłać dowolną lokalną gałąź, stojąc nawet na `main`. W codziennej pracy najbezpieczniej jednak najpierw się na nią przełączyć.
+:::
+
+### 2. Pobieranie zdalnej gałęzi na komputer (ćwiczenie)
+Wyobraź sobie, że gałąź powstała bezpośrednio na GitHubie (albo utworzył ją Twój kolega z zespołu) i chcesz nad nią popracować lokalnie.
+
+1. *(Opcjonalnie do ćwiczenia)* Utwórz nową gałąź na stronie GitHuba (np. `feature-login`) i dodaj na niej nowy plik.
+2. Zaktualizuj w swoim lokalnym Gicie informacje o tym, co pojawiło się na serwerze:
+   ```bash
+   git fetch
+   ```
+3. Wyświetl listę gałęzi zdalnych, aby upewnić się, że Git już ją widzi:
+   ```bash
+   git branch -r
+   ```
+4. Pobierz zdalną gałąź lokalnie i przełącz się na nią:
+   ```bash
+   git switch feature-login
+   ```
+
+:::tip Różne zapisy tego samego polecenia
+Nowoczesny Git sam domyśla się, że jeśli `feature-login` istnieje na `origin`, to ma utworzyć lokalną gałąź powiązaną ze zdalną. Możesz też spotkać starsze lub bardziej jawne zapisy, które robią dokładnie to samo:
+- `git switch --track origin/feature-login`
+- `git switch -c feature-login origin/feature-login` (przydatne tylko wtedy, gdy chcesz nadać lokalnej gałęzi **inną** nazwę niż na serwerze).
+:::
+
+### 3. Wysyłanie kolejnych zmian z lokalnej gałęzi
+Gdy pracujesz już na gałęzi, która istnieje zarówno lokalnie, jak i na GitHubie:
+
+1. Upewnij się, że jesteś na właściwej gałęzi (`git switch <nazwa-galezi>`).
+2. Wprowadź zmiany w plikach.
+3. Zapisz zmiany w lokalnej historii (bez commita `git push` nic nie wyśle!):
+   ```bash
+   git add .
+   git commit -m "Opis wprowadzonych zmian"
+   ```
+4. Wyślij commity na GitHuba:
+   ```bash
+   git push
+   ```
+   *(Jeśli wcześniej nie użyłeś flagi `-u`, Git poprosi o `git push -u origin <nazwa-galezi>`).*
+
+---
+
+## Ściągawka – najważniejsze komendy
+
+| Czynność | Komenda |
+| :--- | :--- |
+| Lista gałęzi lokalnych / zdalnych | `git branch` / `git branch -r` |
+| Nowa gałąź + przełączenie | `git switch -c <nazwa>` |
+| Przełączenie na istniejącą gałąź | `git switch <nazwa>` |
+| Usunięcie gałęzi (bezpieczne / wymuszone) | `git branch -d <nazwa>` / `git branch -D <nazwa>` |
+| Pierwsze wysłanie gałęzi na GitHuba | `git push -u origin <nazwa>` |
+| Pobranie info o nowych gałęziach zdalnych | `git fetch` |
+| Pobranie i przełączenie na zdalną gałąź | `git switch <nazwa>` |

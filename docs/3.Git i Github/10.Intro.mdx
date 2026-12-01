@@ -1,0 +1,114 @@
+---
+title: Co to jest Git?
+description: Wprowadzenie do systemu kontroli wersji Git – definicja, metafory, instalacja, pierwsza konfiguracja oraz wyjaśnienie flag w terminalu.
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Co to jest Git?
+
+## Definicja
+
+**Git** to najpopularniejszy, darmowy i otwartoźródłowy (*open-source*) **system kontroli wersji** (ang. *Version Control System*, VCS). Pozwala na:
+
+* dokładne śledzenie historii zmian w kodzie źródłowym,
+* bezpieczne cofanie się do wcześniejszych wersji projektu,
+* wygodną współpracę wielu osób nad tym samym projektem.
+
+Został stworzony przez Linusa Torvaldsa w **2005 roku**, pierwotnie jako narzędzie do zarządzania rozwojem jądra systemu Linux (Linuksa).
+
+## Jak zrozumieć Gita? (Metafory)
+
+:::tip Git jako magiczna maszyna czasu
+Wyobraź sobie, że Git to magiczna księga Twojego projektu – każda strona to aktualny stan wszystkich plików:
+
+* **`commit`** – to jak włożenie zakładki z notatką: *„Tu skończyłem, tak wyglądał projekt w tym momencie”*.
+* **Historia** – w każdej chwili możesz przewinąć strony do tyłu, aby zobaczyć starszą wersję kodu, albo wrócić do najnowszej.
+* **`branch` (gałąź)** – to równoległa opowieść (alternatywna ścieżka fabuły). Możesz rozwijać różne pomysły niezależnie od siebie, nie psując głównej wersji.
+* **`merge`** – zszycie dwóch wątków w jedną spójną opowieść.
+* **`remote` (np. GitHub)** – dodatkowa kopia księgi trzymana w chmurze, dzięki której inni mogą do niej zaglądać, dopisywać własne strony i wspólnie tworzyć projekt.
+:::
+
+:::note Git jako gra RPG
+* **`commit`** = zapis stanu gry (*save*).
+* **`branch`** = alternatywna ścieżka fabuły – możesz sprawdzić inne zakończenie, zachowując stare sejwy.
+* **`merge`** = połączenie różnych przygód drużyny w jedną wspólną historię.
+* **`remote` (GitHub)** = wspólny serwer, na którym gracze zapisują swoje sejwy i rozwijają tę samą kampanię.
+:::
+
+## Instalacja Gita
+
+Wybierz swój system operacyjny, aby zainstalować Gita:
+
+<Tabs>
+    <TabItem value="windows" label="Windows" default>
+        Pobierz instalator ze strony oficjalnej: [git-scm.com](https://git-scm.com/). Podczas instalacji możesz zostawić domyślne ustawienia (razem z Gitem zainstaluje się wygodny terminal **Git Bash**).
+    </TabItem>
+    <TabItem value="linux" label="Linux (Ubuntu / Debian)">
+        Otwórz terminal i zainstaluj pakiet poleceniem:
+        ```bash
+        sudo apt update
+        sudo apt install git
+        ```
+    </TabItem>
+    <TabItem value="macos" label="macOS">
+        Otwórz terminal i wpisz `git --version` (system sam zaproponuje instalację narzędzi deweloperskich) lub użyj menedżera Homebrew:
+        ```bash
+        brew install git
+        ```
+    </TabItem>
+</Tabs>
+
+### Sprawdzenie instalacji
+
+Po zainstalowaniu otwórz terminal (lub Git Bash) i wpisz:
+
+```bash
+git --version
+```
+
+Jeśli zobaczysz numer wersji (np. `git version 2.47.0`), wszystko działa poprawnie!
+
+## Pierwsza konfiguracja
+
+Zanim zrobisz pierwszego commita, musisz się Gitowi „przedstawić” – Twoje imię i adres e-mail będą zapisywane przy każdej zmianie w historii projektu.
+
+### Konfiguracja globalna (dla wszystkich Twoich projektów na tym komputerze)
+
+To najczęściej używana opcja – wykonujesz ją raz po instalacji:
+
+```bash
+git config --global user.name "Twoje Imię i Nazwisko"
+git config --global user.email "twojemail@example.com"
+```
+
+### Konfiguracja lokalna (tylko dla jednego, wybranego repozytorium)
+
+Przydaje się np. gdy na jednym komputerze używasz innego adresu e-mail do projektów szkolnych, a innego do prywatnych (wykonaj wewnątrz folderu projektu):
+
+```bash
+git config user.name "Twoje Imię"
+git config user.email "szkolny-email@example.com"
+```
+
+:::tip Jak sprawdzić obecne ustawienia?
+Wpisz w terminalu `git config --list`, aby wyświetlić listę wszystkich aktywnych ustawień Gita.
+:::
+
+## Co to jest flaga (*flag*), inaczej przełącznik (*switch*)?
+
+W pracy z Gitem i narzędziami w terminalu (*CLI – Command Line Interface*) często dopisujemy do poleceń dodatkowe parametry, np. `-c` lub `--global`. Nazywamy je **flagami** (*flags*) lub **przełącznikami** (*switches*).
+
+Użycie flagi modyfikuje domyślne działanie polecenia (w systemach Windows, Linux i macOS). Wyróżniamy dwa rodzaje flag:
+
+| Rodzaj flagi | Zapis | Przykłady w Gicie |
+| :--- | :--- | :--- |
+| **Flagi krótkie** (*short options*) | Pojedynczy znak z jednym myślnikiem (`-`) | `-c` (utwórz gałąź), `-m` (opis commita), `-d` (usuń gałąź) |
+| **Flagi długie** (*long options*) | Pełna nazwa opcji z dwoma myślnikami (`--`) | `--create`, `--message`, `--global`, `--version` |
+
+:::info Przykład w praktyce
+Oba poniższe polecenia robią dokładnie to samo – zapisują commit z opisem:
+* wersja z flagą krótką: `git commit -m "Pierwszy commit"`
+* wersja z flagą długą: `git commit --message "Pierwszy commit"`
+:::

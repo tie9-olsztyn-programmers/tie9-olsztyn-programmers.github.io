@@ -1,0 +1,219 @@
+---
+title: Typowe sytuacje ratunkowe w Git
+description: 7 najczęstszych sytuacji z codziennej pracy z Gitem – jak bezpiecznie cofać zmiany, poprawiać commity i wychodzić z opresji.
+---
+
+# Typowe sytuacje ratunkowe w Git
+
+Podczas pracy nad projektem pomyłki zdarzają się każdemu: edycja nie tego pliku, literówka w commicie albo rozpoczęcie pisania kodu na złej gałęzi. Poniżej znajdziesz **7 najczęstszych sytuacji** i dokładne komendy, które rozwiązują je szybko i bezpiecznie.
+
+---
+
+## 1. Zmiany mi się nie podobają – chcę wrócić do ostatniego commita (przed `git add`)
+
+**Sytuacja:** Edytowałeś pliki w projekcie, nie dodawałeś jeszcze nic do poczekalni (`git add`), ale Twój eksperyment nie wypalił. Chcesz wyrzucić wszystkie bieżące zmiany i wrócić do czystego stanu z ostatniego commita.
+
+* Cofnięcie zmian w **jednym konkretnym pliku**:
+
+  ```bash
+  git restore <nazwa-pliku>
+  ```
+
+* Cofnięcie zmian we **wszystkich zmodyfikowanych plikach** w projekcie:
+
+  ```bash
+  git restore .
+  ```
+
+:::warning Co z nowo utworzonymi plikami?
+Polecenie `git restore .` przywraca tylko pliki, które Git **już wcześniej śledził**. Jeśli w trakcie eksperymentu utworzyłeś zupełnie nowe pliki (nieśledzone), usuń je ręcznie albo wpisz:
+
+```bash
+git clean -fd
+```
+
+*(Jeśli chcesz najpierw tylko podejrzeć, co zostanie usunięte, bez faktycznego kasowania, użyj flagi próbnej: `git clean -fdn`).*
+:::
+
+:::danger Uwaga!
+Operacji `git restore` i `git clean` **nie da się cofnąć** – niezacommitowane zmiany znikają bezpowrotnie.
+:::
+
+---
+
+## 2. Dodałem zły plik do poczekalni (`git add`)
+
+**Sytuacja:** Zrobiłeś `git add .` i nagle zauważyłeś w `git status`, że do poczekalni (*Staging Area*) trafił plik, którego jeszcze nie chcesz commitować (np. plik z hasłami albo niedokończony kod).
+
+* Wycofanie **jednego pliku** z poczekalni:
+
+  ```bash
+  git restore --staged <nazwa-pliku>
+  ```
+
+* Wycofanie **wszystkich plików** z poczekalni:
+
+  ```bash
+  git restore --staged .
+  ```
+
+:::info Twoje zmiany na dysku są bezpieczne
+Flaga `--staged` tylko wyjmuje pliki z poczekalni (zmieniają kolor z zielonego z powrotem na czerwony w `git status`). Sama treść plików na komputerze **nie zostaje usunięta**.
+:::
+
+---
+
+## 3. Literówka w opisie ostatniego commita lub zapomniany plik
+
+**Sytuacja:** Właśnie zrobiłeś `commit`, ale zauważasz błąd w opisie albo przypominasz sobie, że zapomniałeś dorzucić jeszcze jednego pliku. **Warunek: jeszcze nie wysłałeś tego commita przez `git push`.**
+
+* **Poprawa samego opisu** ostatniego commita:
+
+  ```bash
+  git commit --amend -m "Poprawny opis commita"
+  ```
+
+* **Dorzucenie zapomnianego pliku** do ostatniego commita (bez zmiany jego opisu):
+
+  ```bash
+  git add zapomniany-plik.txt
+  git commit --amend --no-edit
+  ```
+
+:::danger Nie rób `--amend` po wysłaniu na wspólną gałąź!
+Polecenie `--amend` podmienia ostatni commit na nowy (zmienia jego hash). Używaj go wyłącznie dla commitów, które masz tylko u siebie lokalnie.
+:::
+
+---
+
+## 4. Zrobiłem `commit` za wcześnie – chcę go cofnąć lokalnie
+
+**Sytuacja:** Zacommitowałeś zmiany lokalnie, ale rozmyśliłeś się i chcesz cofnąć ostatni commit (np. żeby jeszcze coś dopisać albo podzielić pracę na dwa mniejsze commity).
+
+Masz dwie możliwości – wybierz ostrożnie:
+
+* **Opcja bezpieczna (zachowuje kod):** cofa sam commit, a wszystkie Twoje zmiany wracają do poczekalni gotowe do dalszej edycji:
+
+  ```bash
+  git reset --soft HEAD~1
+  ```
+
+* **Opcja „atomowa” (kasuje commit I cały kod z tego commita):**
+
+  ```bash
+  git reset --hard HEAD~1
+  ```
+
+*(Zapis `HEAD~1` oznacza „jeden commit wstecz”. Gdybyś chciał cofnąć 2 ostatnie commity, wpisz `HEAD~2`).*
+
+---
+
+## 5. Wypchnąłem błędny commit na GitHuba – jak go bezpiecznie cofnąć?
+
+**Sytuacja:** Zrobiłeś już `git push` na wspólną gałąź (np. `main`), a w kodzie jest poważny błąd. Nie wolno używać `git reset`, bo zmieniłoby to historię u kolegów z zespołu.
+
+Użyj polecenia **`git revert`**, które tworzy **nowy commit** będący dokładnym przeciwieństwem błędnego commita:
+
+1. Sprawdź hash błędnego commita w `git log --oneline`.
+2. Utwórz commit cofający:
+
+   ```bash
+   git revert <hash-commita>
+   ```
+
+   *(Aby cofnąć dokładnie ostatni commit, wystarczy `git revert HEAD`).*
+
+3. Wyślij poprawkę na GitHuba zwykłym poleceniem:
+
+   ```bash
+   git push
+   ```
+
+:::tip Dlaczego `revert`, a nie `reset`?
+`git revert` nie usuwa niczego z przeszłości – po prostu dopisuje nowy wpis „Cofnięcie błędu z commita X”. Dzięki temu historia zespołu pozostaje spójna i nie powoduje konfliktów przy `git pull`.
+:::
+
+---
+
+## 6. Muszę nagle zmienić gałąź w połowie niedokończonej pracy
+
+**Sytuacja:** Jesteś w środku pisania kodu na swojej gałęzi – projekt jeszcze nawet się nie kompiluje, więc nie chcesz robić commita. Nagle musisz pilnie przełączyć się na inną gałąź, żeby coś sprawdzić lub poprawić.
+
+Odłóż bieżące zmiany do tymczasowego „schowka” (*stash*):
+
+1. Schowaj niedokończone zmiany (folder roboczy staje się czysty):
+
+   ```bash
+   git stash
+   ```
+
+   *(Jeśli masz też całkiem nowe, nieśledzone pliki, użyj `git stash -u`).*
+
+2. Przełącz się na inną gałąź, zrób to, co pilne, i wróć na swoją gałąź roboczą.
+3. Wyjmij swoją pracę ze schowka dokładnie tam, gdzie skończyłeś:
+
+   ```bash
+   git stash pop
+   ```
+
+---
+
+## 7. Ups! Zacząłem pisać kod na `main` zamiast na nowej gałęzi
+
+**Sytuacja:** Zdarza się najlepszym – rozpędziłeś się z kodowaniem i zorientowałeś, że cały czas stoisz na głównej gałęzi `main` zamiast na nowej gałęzi funkcyjnej.
+
+### Wariant A: Jeszcze NIE zrobiłeś commita
+
+Po prostu utwórz nową gałąź i się na nią przełącz – Git automatycznie przeniesie na nią wszystkie Twoje niezacommitowane zmiany, a `main` pozostanie czysty:
+
+```bash
+git switch -c nazwa-mojego-zadania
+```
+
+### Wariant B: Już zrobiłeś 1 lokalny commit na `main` (przed `git push`)
+
+1. Utwórz nową gałąź w obecnym miejscu (zachowa Twój commit):
+
+   ```bash
+   git branch nazwa-mojego-zadania
+   ```
+
+2. Cofnij lokalną gałąź `main` o jeden commit wstecz:
+
+   ```bash
+   git reset --hard HEAD~1
+   ```
+
+3. Przełącz się na swoją nową gałąź, gdzie bezpiecznie czeka Twój commit:
+
+   ```bash
+   git switch nazwa-mojego-zadania
+   ```
+
+---
+
+:::tip Bonus: Czarna skrzynka Gita (`git reflog`)
+Zdarzyło Ci się zrobić `git reset --hard` o jeden commit za daleko albo usunąć gałąź przez `git branch -D`? Dopóki zmiany były kiedykolwiek zacommitowane, Git pamięta je jeszcze przez ok. 30 dni w dzienniku operacji:
+
+```bash
+git reflog
+```
+
+Znajdź na liście hash sprzed pomyłki i wróć do niego poleceniem `git switch -c odzyskana-galaz <hash>`.
+:::
+
+---
+
+## Ściągawka – pierwsza pomoc w Gicie
+
+| Sytuacja | Rozwiązanie |
+| :--- | :--- |
+| Wyrzucenie zmian z plików (przed `git add`) | `git restore .` (lub `git restore <plik>`) |
+| Wycofanie plików z poczekalni (po `git add`) | `git restore --staged .` |
+| Poprawa opisu / dorzucenie pliku do ostatniego commita | `git commit --amend -m "Nowy opis"` |
+| Cofnięcie lokalnego commita (z zachowaniem kodu) | `git reset --soft HEAD~1` |
+| Cofnięcie lokalnego commita (i skasowanie kodu) | `git reset --hard HEAD~1` |
+| Bezpieczne cofnięcie commita już wypchniętego na GitHuba | `git revert <hash>` → `git push` |
+| Odłożenie niedokończonej pracy „na później” | `git stash` → (powrót) → `git stash pop` |
+| Przeniesienie niezacommitowanej pracy z `main` na nową gałąź | `git switch -c <nowa-galaz>` |
+| Odzyskanie „utraconego” commita | `git reflog` |

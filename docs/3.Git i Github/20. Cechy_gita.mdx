@@ -1,0 +1,65 @@
+---
+title: Podstawowe cechy systemu Git
+description: Najważniejsze cechy i zalety systemu kontroli wersji Git – rozproszona architektura, śledzenie historii, bezpieczeństwo danych i elastyczność pracy.
+---
+
+# Podstawowe cechy systemu Git
+
+Git stał się światowym standardem w branży IT nie bez powodu. Poniżej znajdziesz siedem kluczowych cech, które decydują o jego sile zarówno w małych projektach szkolnych, jak i w ogromnych zespołach programistycznych.
+
+## 1. Rozproszony system kontroli wersji
+
+* Każdy programista posiada na swoim komputerze **pełną kopię repozytorium** wraz z całą jego historią – dzięki temu możesz tworzyć commity, przeglądać stare wersje i przełączać gałęzie nawet **bez dostępu do internetu**.
+* Brak jednego „wąskiego gardła” (*single point of failure*) – każdy komputer w zespole jest pełnoprawnym repozytorium.
+
+:::tip Co to daje w praktyce?
+Jeśli serwer zdalny (np. GitHub) ulegnie awarii, projekt nie przepada. Wystarczy skopiować repozytorium z komputera dowolnego członka zespołu, aby odtworzyć całą historię projektu.
+:::
+
+## 2. Śledzenie historii zmian (migawki)
+
+* Git przechowuje historię projektu w postaci **commitów** – czyli migawek (*snapshots*) zapisujących stan plików w konkretnym momencie.
+* Każdy commit zawiera komplet metadanych: unikalny identyfikator (**hash SHA-1**), autora, dokładną datę oraz opis wprowadzonych zmian.
+
+:::info Jak wygląda identyfikator commita?
+Pełny hash SHA-1 to 40-znakowy ciąg szesnastkowy, np. `a3f9c12e8b4d7a109f6c5e3b2d1a0f9e8c7b6a5d`. W codziennej pracy Git wyświetla jego skróconą, 7-znakową wersję (np. `a3f9c12`), która w zupełności wystarcza do rozpoznania commita.
+:::
+
+## 3. Gałęzie (*branching*) i łączenie (*merging*)
+
+* Git pozwala błyskawicznie tworzyć wiele równoległych ścieżek rozwoju projektu – np. stabilną gałąź główną (`main`) oraz robocze gałęzie funkcyjne (`feature`).
+* Równoległe gałęzie można w dowolnym momencie bezpiecznie scalić (`merge`), łącząc pracę różnych osób lub eksperymenty w jedną spójną wersję.
+
+## 4. Praca lokalna i zdalna
+
+* Codzienną pracę wykonujesz lokalnie na własnym dysku, a gotowe etapy wysyłasz do repozytorium zdalnego (np. **GitHub**, **GitLab**, **Bitbucket**).
+* Synchronizacja między zespołem sprowadza się do prostych poleceń: `git push` (wysyłanie swoich zmian) oraz `git pull` (pobieranie nowości od innych).
+
+## 5. Szybkość i efektywność
+
+* Niemal wszystkie operacje – porównywanie zmian w kodzie, przeglądanie historii czy przełączanie się między gałęziami – wykonują się na lokalnej bazie danych, a nie przez sieć.
+* Dzięki temu Git działa w ułamku sekundy, nawet w projektach liczących tysiące plików.
+
+## 6. Bezpieczeństwo i integralność danych
+
+* Każdy plik i każdy commit w Gicie jest zabezpieczony kryptograficzną sumą kontrolną (**SHA-1**).
+* Hash każdego commita zależy od jego zawartości oraz od hasha poprzedniego commita. Dzięki temu **nie da się po cichu podmienić ani uszkodzić danych w historii** – Git natychmiast wykryje każdą niezgodność.
+
+## 7. Elastyczność
+
+* Git świetnie skaluje się od jednoosobowych projektów na zaliczenie po ogromne systemy rozwijane przez tysiące programistów (np. jądro Linuksa).
+* Pozwala dopasować poziom zaawansowania do potrzeb:
+  * **tryb prosty** – codzienna praca oparta na `add`, `commit`, `push` i `pull`,
+  * **tryb zaawansowany** – precyzyjne zarządzanie historią i zależnościami (`rebase`, `cherry-pick`, `submodules`).
+
+## Podsumowanie w pigułce
+
+| Cecha | Co zyskujesz w praktyce? |
+| :--- | :--- |
+| **Rozproszenie** | Praca offline i naturalna kopia zapasowa na każdym komputerze |
+| **Historia (migawki)** | Możliwość sprawdzenia kto, kiedy i dlaczego zmienił kod oraz powrotu do starszej wersji |
+| **Gałęzie i scalanie** | Bezpieczne testowanie nowych funkcji bez psucia działającego projektu |
+| **Praca zdalna** | Wygodna synchronizacja w zespole przez `push` i `pull` |
+| **Szybkość** | Błyskawiczne działanie bez czekania na odpowiedź serwera |
+| **Integralność (SHA-1)** | Pewność, że historia projektu nie ulegnie niezauważonemu uszkodzeniu |
+| **Elastyczność** | Jedno narzędzie od prostych zadań po złożone projekty komercyjne |

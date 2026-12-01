@@ -1,0 +1,131 @@
+---
+title: Merge – łączenie gałęzi
+description: Jak bezpiecznie łączyć gałęzie za pomocą git merge oraz jak krok po kroku rozwiązywać konflikty.
+---
+
+# `git merge` – łączenie gałęzi
+
+**`git merge`** to polecenie, które scala historię dwóch gałęzi w jedną. Dzięki niemu wszystkie zmiany z obu gałęzi trafiają do wspólnego stanu projektu.
+
+Najczęściej używamy go w dwóch sytuacjach:
+* **Włączenie gotowej funkcji** – łączysz swoją gałąź roboczą (np. `feature-logowanie`) do głównej gałęzi (`main`).
+* **Aktualizacja gałęzi roboczej** – łączysz nowości z `main` do swojej gałęzi roboczej, aby pracować na aktualnym kodzie.
+
+:::info Złota zasada `git merge`
+Zawsze **najpierw przełącz się na gałąź docelową** (tę, do której chcesz *dodać* zmiany), a dopiero potem wpisz `git merge <gałąź-źródłowa>`.
+:::
+
+## Jak działa `git merge` na schemacie?
+
+W zależności od tego, czy na głównej gałęzi pojawiły się nowe commity, Git zachowa się na jeden z dwóch sposobów:
+
+### 1. Szybkie przesunięcie (*Fast-Forward*)
+Jeśli na `main` nikt nic nie dodał od momentu utworzenia gałęzi `feature`:
+
+```text
+Przed merge:
+(main)    A --- B --- C
+                       \
+(feature)               D --- E
+
+Po wykonaniu na main polecenia `git merge feature`:
+(main, feature) A --- B --- C --- D --- E
+```
+Git nie musi tworzyć nowego commita – po prostu przesuwa wskaźnik `main` do przodu.
+
+### 2. Commit scalający (*Merge Commit*)
+Jeśli w międzyczasie na `main` pojawił się nowy commit (`F`), historie się rozeszły:
+
+```text
+Przed merge:
+(main)    A --- B --- C --- F
+                       \
+(feature)               D --- E
+
+Po wykonaniu na main polecenia `git merge feature`:
+(main)    A --- B --- C --- F ----- M
+                       \           /
+(feature)               D --- E ---
+```
+Git automatycznie tworzy nowy commit scalający **`M`** (*merge commit*), który łączy obie ścieżki w jedną historię.
+
+---
+
+## Scenariusz 1: Łączenie bez konfliktu
+
+Jeśli zmiany na obu gałęziach dotyczą różnych plików lub różnych linijek, Git połączy je automatycznie.
+
+1. Pracujesz na gałęzi `feature-nowa-funkcja`, wprowadzasz zmiany w pliku i zapisujesz je:
+   ```bash
+   git add .
+   git commit -m "Dodanie nowej funkcji"
+   ```
+2. Przełączasz się na główną gałąź (docelową):
+   ```bash
+   git switch main
+   ```
+3. Łączysz zmiany z gałęzi roboczej do `main`:
+   ```bash
+   git merge feature-nowa-funkcja
+   ```
+4. Sprawdzasz historię projektu:
+   ```bash
+   git log --oneline --graph
+   ```
+
+---
+
+## Scenariusz 2: Konflikt w zmianach
+
+Konflikt powstaje wtedy, gdy **te same linijki w tym samym pliku** zostały zmienione i zacommitowane na obu łączonych gałęziach (np. na `main` oraz na `feature-powitanie` zmieniono pierwszą linijkę pliku `powitanie.txt`).
+
+Git nie zgaduje, która wersja jest lepsza – zatrzymuje łączenie i prosi Cię o ręczną decyzję.
+
+### Jak wygląda plik z konfliktem?
+
+Gdy otworzysz plik wskazany przez Gita, zobaczysz specjalne **znaczniki konfliktu**:
+
+```txt
+<<<<<<< HEAD
+Witaj na stronie głównej! (wersja z main)
+=======
+Cześć! Poznaj naszą nową funkcję! (wersja z feature-powitanie)
+>>>>>>> feature-powitanie
+Ta linijka nie miała konfliktu i zostaje bez zmian.
+```
+
+#### Co oznaczają znaczniki konfliktu?
+* **`<<<<<<< HEAD`** – początek konfliktu. Poniżej znajduje się kod z gałęzi, **na której aktualnie stoisz** (tutaj: `main`).
+* **`=======`** – separator oddzielający obie wersje kodu.
+* **`>>>>>>> feature-powitanie`** – koniec konfliktu. Powyżej znajduje się kod z gałęzi, **którą próbujesz dołączyć**.
+
+### Jak rozwiązać konflikt krok po kroku?
+
+1. Otwórz plik z konfliktem w edytorze (np. VS Code).
+2. Wybierz, która wersja ma zostać (albo połącz obie w jedną poprawną linijkę).
+3. **Usuń wszystkie trzy linie znaczników** (`<<<<<<<`, `=======`, `>>>>>>>`).
+4. Zapisz plik, dodaj go do poczekalni i dokończ scalanie:
+   ```bash
+   git add .
+   git merge --continue
+   ```
+   *(Zamiast `git merge --continue` możesz też po prostu wpisać `git commit`).*
+
+:::warning Jak przerwać problematyczny merge?
+Jeśli podczas rozwiązywania konfliktu coś poszło nie tak i chcesz bezpiecznie wrócić do stanu sprzed wpisania `git merge`, użyj komendy ratunkowej:
+```bash
+git merge --abort
+```
+:::
+
+---
+
+## Ściągawka
+
+| Czynność | Komenda |
+| :--- | :--- |
+| Przełączenie na gałąź docelową | `git switch main` |
+| Scalenie innej gałęzi do obecnej | `git merge <nazwa-galezi>` |
+| Dokończenie scalania po rozwiązaniu konfliktu | `git add .` → `git merge --continue` |
+| Anulowanie scalania w razie błędu | `git merge --abort` |
+| Podgląd grafu historii | `git log --oneline --graph` |
