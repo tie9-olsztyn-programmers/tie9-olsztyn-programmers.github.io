@@ -196,6 +196,26 @@ git merge origin/main
 Na koniec robisz zwykły `git push` — historia nie została przepisana,
 więc GitHub przyjmie zmiany bez problemu.
 
+### Jak działa `git fetch`?
+Polecenie łączy się ze zdalnym serwerem (np. GitHubem), ściąga brakujące commity oraz informacje o nowych gałęziach i zapisuje je wyłącznie w ukrytych wskaźnikach śledzących, takich jak origin/main.
+- Twoja praca pozostaje nietknięta: Katalog roboczy i lokalna gałąź main nie zmieniają się ani o linijkę.
+- Zero ryzyka konfliktu: Możesz uruchamiać git fetch w dowolnym momencie, nawet z niezapisanymi zmianami na dysku.
+- Podgląd przed scaleniem: Po pobraniu danych możesz sprawdzić, co dokładnie doszło na serwerze, zanim połączysz to ze swoim kodem:
+
+```bash
+git fetch origin
+git log --oneline main..origin/main
+git diff main origin/main
+```
+Gdy uznasz, że zmiany są w porządku, łączysz je świadomie poleceniem
+`git merge origin/main` (lub `git rebase origin/main`).
+
+### Jak działa `git pull`?
+Polecenie pobiera nowości ze zdalnego repozytorium i natychmiast integruje je z gałęzią, na której aktualnie stoisz.
+- Szybka aktualizacja: Jedną komendą doprowadzasz lokalną gałąź i pliki na dysku do najnowszego stanu ze zdalnego repozytorium.
+- Możliwe konflikty lub blokada: Jeśli na serwerze zmieniono te same linie co w Twoich lokalnych commitach, Git przerwie operację i poprosi o ręczne rozwiązanie konfliktu. Gdy masz niezacommitowane modyfikacje w plikach, których dotyczą zmiany ze zdalnej gałęzi, git pull zablokuje wykonanie, żeby niczego nie nadpisać.
+
+
 ## 2. Sposób na liniową historię: `git rebase` (świetny do pracy własnej)
 Będąc na swojej gałęzi roboczej (`moja-praca`), robisz:
 ```bash

@@ -1,0 +1,701 @@
+---
+title: Analiza pomiarów pogodowych
+---
+
+
+
+## Co trzeba zrobić
+- wczytać dane z pliku `pomiary.txt`,
+- wyszukac najdłuższą falę ciepła,
+- posortować obiekty własnym algorytmem
+- wygenerować plik `raport.txt`.
+
+> **Kluczowe założenia projektowe:**
+> - **Brak zmiennych globalnych** – wszystkie dane (w tym nazwy plików) przekazywane są przez parametry metod.
+> - **Właściwa kolejność operacji** – najdłuższą serię dni wyznaczamy **przed** sortowaniem, ponieważ sortowanie po temperaturze
+> - niszczy kolejność chronologiczną dat.
+> - **Niezależność od języka systemu** – odczyt i zapis liczb zmiennoprzecinkowych realizujemy z `CultureInfo.InvariantCulture`.
+
+---
+
+## Krok 1: Model danych — klasa `Pomiar`
+
+### Dane wejściowe – plik `pomiary.txt`
+
+```text
+2026-04-01;8.5
+2026-04-02;11.0
+2026-04-03;13.4
+2026-04-04;10.0
+2026-04-05;4.5
+2026-04-06;-1.2
+2026-04-07;-2.5
+2026-04-08;9.5
+2026-04-09;14.0
+2026-04-10;16.2
+2026-04-11;18.5
+2026-04-12;15.0
+```
+
+### Analiza
+Pojedynczy wiersz z pliku przechowuje dwie powiązane informacje:
+- datę oraz
+- temperaturę.
+
+Zamiast tworzyć dwie osobne tablice (które łatwo rozsynchronizować podczas sortowania), zamykamy je w klasie `Pomiar`.
+
+Dodatkowo umieszczamy w niej właściwość wyliczaną `TemperaturaF`, która automatycznie przelicza stopnie Celsjusza na Fahrenheita
+według wzoru `T_F = T_C * 1.8 + 32`.
+
+```csharp
+class Pomiar
+{
+    public string Data { get; set; }
+    public double TemperaturaC { get; set; }
+
+    public double TemperaturaF => TemperaturaC * 1.8 + 32;
+
+    public Pomiar(string data, double temperaturaC)
+    {
+        Data = data;
+        TemperaturaC = temperaturaC;
+    }
+}
+```
+
+:::tip
+Zapis `public double TemperaturaF => TemperaturaC * 1.8 + 32;` to właściwość tylko do odczytu (*expression-bodied property*).
+Gwarantuje, że temperatura w stopniach Fahrenheita jest zawsze spójna z `TemperaturaC`.
+
+:::
+
+---
+
+## Krok 2: Wczytywanie danych z pliku `pomiary.txt`
+
+Każdy wiersz ma postać `DATA;TEMPERATURA_C` (np. `2026-04-01;8.5`). Metoda `WczytajPomiary`:
+1. Odczytuje wszystkie linie za pomocą `File.ReadAllLines()`.
+2. Pomija ewentualne puste linie na końcu pliku (`string.IsNullOrWhiteSpace`).
+3. Dzieli wiersz po średniku metodą `Split(';')`.
+4. Konwertuje tekst na liczbę `double` z użyciem `CultureInfo.InvariantCulture`, dzięki czemu kropka jako separator dziesiętny
+działa poprawnie na polskim systemie operacyjnym.
+
+:::tip[Klasa File (System.IO) – podstawowe metody]
+Klasa statyczna `File` wymaga na górze pliku dyrektywy `using System.IO;`. Sama otwiera i zamyka plik po wykonaniu operacji –
+nie potrzebuje `StreamReader`, `StreamWriter` ani bloku `using`.
+
+| Metoda | Co przyjmuje | Co zwraca | Działanie |
+| :--- | :--- | :--- | :--- |
+| `File.Exists(sciezka)` | `string` (ścieżka) | `bool` | Sprawdza, czy plik istnieje (`true` / `false`). |
+| `File.ReadAllText(sciezka)` | `string` (ścieżka) | `string` | Wczytuje całą zawartość pliku jako jeden napis. |
+| `File.ReadAllLines(sciezka)` | `string` (ścieżka) | `string[]` | Wczytuje plik jako tablicę pojedynczych wierszy. |
+| `File.WriteAllText(sciezka, tekst)` | `string`, `string` | `void` | Zapisuje napis do pliku (**nadpisuje** istniejący lub tworzy nowy). |
+| `File.WriteAllLines(sciezka, linie)` | `string`, `string[]` lub `List<string>` | `void` | Zapisuje kolekcję napisów – każdy element w nowej linii (**nadpisuje** plik). |
+| `File.AppendAllText(sciezka, tekst)` | `string`, `string` | `void` | **Dopisuje** tekst na końcu pliku bez kasowania starych danych (nie dodaje samo znaku nowej linii). |
+| `File.AppendAllLines(sciezka, linie)` | `string`, `string[]` lub `List<string>` | `void` | **Dopisuje** kolekcję wierszy na końcu pliku (każdy jako osobna linia). |
+
+**Na co uważać:**
+- Metody `Write*` **nadpisują** plik (poprzednia zawartość znika), a metody `Append*` **dopisują** dane
+na końcu (tworzą też plik, jeśli jeszcze nie istnieje).
+- Metody `Read*` rzucą wyjątek `FileNotFoundException`, jeśli plik nie istnieje – warto najpierw sprawdzić go przez `File.Exists()`.
+:::
+
+
+
+
+```csharp
+static List<Pomiar> WczytajPomiary(string sciezkaPliku)
+{
+    List<Pomiar> pomiary = new List<Pomiar>();
+    string[] linie = File.ReadAllLines(sciezkaPliku);
+
+    foreach (string linia in linie)
+    {
+        if (string.IsNullOrWhiteSpace(linia))
+        {
+            continue;
+        }
+
+        string[] czesci = linia.Split(';');
+        string data = czesci[0].Trim();
+        double temperaturaC = double.Parse(czesci[1].Trim(), CultureInfo.InvariantCulture);
+
+        pomiary.Add(new Pomiar(data, temperaturaC));
+    }
+
+    return pomiary;
+}
+```
+
+---
+
+## Krok 3: Pobranie progu temperatury i zliczanie dni
+
+Próg temperatury pobieramy od użytkownika z użyciem `double.TryParse` oraz `CultureInfo.InvariantCulture`,
+aby niepoprawny wpis (np. tekst lub przecinek zamiast kropki) nie przerwał działania aplikacji.
+
+:::tip[Bezpieczne wczytywanie liczb: `double.TryParse` z `InvariantCulture`]
+Wywołanie wymaga dyrektywy `using System.Globalization;` na górze pliku. W przeciwieństwie do `double.Parse()`, metoda `TryParse` **nie rzuca wyjątku** przy błędnym tekście – zwraca `bool` (`true` przy sukcesie, `false` przy błędzie).
+
+```csharp
+if (double.TryParse(wejscie, NumberStyles.Float, CultureInfo.InvariantCulture, out double prog))
+{
+    // sukces – zmienna 'prog' ma poprawną wartość
+}
+```
+
+**Co oznacza każdy parametr?**
+
+| Argument | Rola |
+| :--- | :--- |
+| `wejscie` | Tekst do zamiany na liczbę (np. z `Console.ReadLine()` lub pliku); może być `null`. |
+| `NumberStyles.Float` | Określa dozwolony zapis liczby: spacje na brzegach, znak `+`/`-`, kropka dziesiętna i notacja naukowa (`1e3`). |
+| `CultureInfo.InvariantCulture` | Wymusza **kropkę (`.`)** jako separator dziesiętny niezależnie od języka systemu operacyjnego. |
+| `out double prog` | Zmienna wyjściowa, do której trafi wynik (przy błędzie przyjmuje wartość `0.0`). |
+
+**Dlaczego `NumberStyles.Float`, a nie `NumberStyles.Any`?**
+W `InvariantCulture` przecinek jest traktowany jako separator tysięcy. Przy `NumberStyles.Any` wpisanie po polsku `"10,5"` zostałoby po cichu zamienione na **`105`**. Styl `NumberStyles.Float` blokuje separatory tysięcy, więc `"10,5"` poprawnie zwróci `false` i program poprosi użytkownika o wpisanie liczby z kropką.
+:::
+
+
+
+```csharp
+static double PobierzProgTemperatury()
+{
+    while (true)
+    {
+        Console.Write("Podaj prog temperatury (C): ");
+        string? wejscie = Console.ReadLine();
+
+        if (double.TryParse(wejscie, NumberStyles.Float, CultureInfo.InvariantCulture, out double prog))
+        {
+            return prog;
+        }
+
+        Console.WriteLine("Blad: Podaj poprawna liczbe rzeczywista z kropka jako separatorem (np. 10.0).");
+    }
+}
+
+static int PoliczDniOdProgu(List<Pomiar> pomiary, double prog)
+{
+    int licznik = 0;
+
+    foreach (Pomiar pomiar in pomiary)
+    {
+        if (pomiar.TemperaturaC >= prog)
+        {
+            licznik++;
+        }
+    }
+
+    return licznik;
+}
+```
+
+---
+
+## Krok 4: Algorytm najdłuższej serii (fala ciepła)
+
+:::tip[Jak zrozumieć algorytm najdłuższej serii? (Metafora + technika)]
+**Wyjaśnienie metaforyczne – passa w aplikacji i „gablotka z rekordem”**
+
+Wyobraź sobie passę dni nauki w aplikacji (np. Duolingo) albo serię dni bez spóźnienia do szkoły. Prowadzisz w głowie **dwa oddzielne liczniki**:
+1. **Bieżąca passa** – ile dni z rzędu trwa Twoja *aktualna* seria i kiedy ją zacząłeś.
+2. **Gablotka z rekordem** – Twój najlepszy wynik w historii (ile dni trwał, kiedy się zaczął i kiedy skończył).
+
+Przeglądasz kartki z kalendarza dzień po dniu:
+- **Dzień jest ciepły (`>= próg`):** jeśli wczoraj passa była zerowa, zapisujesz dzisiejszą datę jako początek nowej passy. Następnie dokładasz `+1` do bieżącej passy. Od razu zerkasz na gablotkę: jeśli właśnie pobiłeś swój rekord, **natychmiast** podmieniasz wynik w gablotce (nowa długość, początek z bieżącej passy, a koniec to dzisiejszy dzień).
+- **Dzień jest zimny (`< próg`):** passa pęka – Twój bieżący licznik spada do zera. **Gablotka zostaje jednak nietknięta**, więc najlepszy wynik z przeszłości nigdzie nie znika.
+
+---
+
+**Wyjaśnienie techniczne – przełożenie na kod i algorytmikę**
+
+Algorytm działa w **jednym przebiegu pętli** – złożoność czasowa to `O(n)`, a pamięciowa `O(1)` (używa wyłącznie pięciu zmiennych pomocniczych, niezależnie od rozmiaru pliku):
+
+| Rola w metaforze | Zmienne w C# | Co się z nimi dzieje? |
+| :--- | :--- | :--- |
+| Bieżąca passa | `aktualnaDlugosc`, `aktualnyStart` | Rosną dla każdego dnia `>= prog`, resetują się (`aktualnaDlugosc = 0`) przy dniu `< prog`. |
+| Gablotka z rekordem | `maxDlugosc`, `maxStart`, `maxKoniec` | Nadpisywane wyłącznie w momencie pobicia rekordu (`aktualnaDlugosc > maxDlugosc`). |
+
+**Trzy kluczowe detale implementacyjne:**
+1. **Zapis początku serii:** `aktualnyStart = pomiar.Data` wykonujemy **tylko wtedy, gdy `aktualnaDlugosc == 0`** (pierwszy dzień nowej fali), zanim zwiększymy licznik.
+2. **Brak błędu na końcu pliku:** rekord sprawdzamy w każdej iteracji spełniającej warunek `>= prog`, a **nie** dopiero w gałęzi `else`. Gdybyśmy aktualizowali rekord dopiero po przerwaniu serii, program przegapiłby falę ciepła trwającą aż do ostatniego wiersza pliku.
+3. **Remis długości serii:** warunek `aktualnaDlugosc > maxDlugosc` zachowuje **pierwszą** najdłuższą serię; zmiana na `>=` zachowałaby **ostatnią**.
+:::
+
+
+
+Zadanie wymaga znalezienia najdłuższego spójnego ciągu dni spełniających warunek
+`TemperaturaC >= prog` w oryginalnej kolejności z pliku.
+
+Wykorzystujemy pojedyncze przejście po liście (złożoność czasowa `O(n)`) oraz
+pięć zmiennych lokalnych śledzących bieżącą i najlepszą serię:
+- `aktualnaDlugosc`, `aktualnyStart` – opisują serię trwającą w bieżącej iteracji.
+- `maxDlugosc`, `maxStart`, `maxKoniec` – przechowują rekordowy wynik.
+
+```csharp
+static (int Dlugosc, string Start, string Koniec) ZnajdzNajdluzszaSerie(
+    List<Pomiar> pomiary,
+    double prog)
+{
+    int aktualnaDlugosc = 0;
+    string aktualnyStart = "";
+
+    int maxDlugosc = 0;
+    string maxStart = "";
+    string maxKoniec = "";
+
+    foreach (Pomiar pomiar in pomiary)
+    {
+        if (pomiar.TemperaturaC >= prog)
+        {
+            if (aktualnaDlugosc == 0)
+            {
+                aktualnyStart = pomiar.Data;
+            }
+
+            aktualnaDlugosc++;
+
+            if (aktualnaDlugosc > maxDlugosc)
+            {
+                maxDlugosc = aktualnaDlugosc;
+                maxStart = aktualnyStart;
+                maxKoniec = pomiar.Data;
+            }
+        }
+        else
+        {
+            aktualnaDlugosc = 0;
+        }
+    }
+
+    return (maxDlugosc, maxStart, maxKoniec);
+}
+```
+:::tip Dlaczego aktualizujemy rekord wewnątrz pętli?
+Gdy najdłuższa seria kończy się dokładnie na ostatnim wierszu pliku
+(tak jak w danych testowych dla dni `2026-04-09` – `2026-04-12`),
+blok `else` nigdy się już nie wykona.
+Sprawdzanie warunku `aktualnaDlugosc > maxDlugosc` w każdym kroku eliminuje ten klasyczny błąd brzegowy.
+:::
+
+
+---
+
+## Krok 5: Własny algorytm sortowania (sortowanie przez wybieranie)
+
+:::tip[Jak zrozumieć sortowanie przez wybieranie (Selection Sort)? (Metafora + technika)]
+**Wyjaśnienie metaforyczne – układanie teczek z pomiarami na półce**
+
+Wyobraź sobie rząd teczek ułożonych na biurku. Na okładce każdej teczki jest zapisana **data** oraz **temperatura**. Chcesz je ułożyć od najniższej temperatury do najwyższej, używając tylko jednego dodatkowego miejsca w ręce:
+
+1. Stajesz przy **pierwszym miejscu** na półce i przebiegasz wzrokiem wszystkie teczki od początku do końca, szukając tej z **najniższą temperaturą**.
+2. Kiedy ją namierzysz, bierzesz ją i **zamieniasz miejscami** z teczką stojącą na pierwszym miejscu. Pierwsza pozycja jest już gotowa – nie musisz jej więcej dotykać.
+3. Przechodzisz do **drugiego miejsca** i powtarzasz to samo, ale przeszukujesz już tylko pozostałe (nieuporządkowane) teczki. Znajdujesz najmniejszą z nich i zamieniasz z drugą pozycją.
+4. Powtarzasz ten schemat aż do przedostatniej teczki – ostatnia, największa, zostanie na swoim miejscu automatycznie.
+
+Zauważ ważny szczegół: **zamieniasz całe teczki**, a nie wymazujesz gumką same liczby z okładek – dzięki temu każda temperatura zostaje ze swoją datą.
+
+---
+
+**Wyjaśnienie techniczne – przełożenie na kod i algorytmikę**
+
+Algorytm wykorzystuje **dwie zagnieżdżone pętle `for`** i sortuje kolekcję **w miejscu** (nie tworzy drugiej listy – złożoność pamięciowa `O(1)`). Złożoność czasowa to zawsze `O(n²)` porównań, ale wykonuje maksymalnie `n - 1` zamian (znacznie mniej niż sortowanie bąbelkowe).
+
+| Rola w metaforze | Element w C# | Co dokładnie robi? |
+| :--- | :--- | :--- |
+| Granica między częścią posortowaną a nieposortowaną | `i` (`0` do `n - 2`) | Wskazuje pozycję, na którą w tym kroku trafi kolejne minimum. |
+| Wzrok skanujący pozostałe teczki | `j` (`i + 1` do `n - 1`) | Przegląda nieposortowaną część listy w poszukiwaniu mniejszej wartości. |
+| Palec wskazujący najniższą znalezioną dotąd teczkę | `indeksMin` | Przechowuje **indeks** najmniejszego elementu (na starcie zakładamy, że to `i`). |
+| Wolna ręka potrzebna do zamiany miejscami | `Pomiar tymczasowy` | Przechowuje chwilowo referencję do całego obiektu podczas zamiany (`swap`). |
+
+**Trzy kluczowe detale implementacyjne:**
+1. **Zamiana całych obiektów (`Pomiar`), nie pól:** w bloku zamiany podmieniamy `pomiary[i]` oraz `pomiary[indeksMin]` (całe obiekty), a nie samo `pomiary[i].TemperaturaC`. Dzięki temu data zawsze wędruje razem z temperaturą.
+2. **Zakresy pętli:** pętla zewnętrzna kończy się na `i < n - 1` (gdy `n - 1` elementów jest na swoich miejscach, ostatni element też musi być na właściwym miejscu), a wewnętrzna startuje od `j = i + 1` (nie ma sensu porównywać elementu `i` z samym sobą).
+3. **Kierunek sortowania:** o porządku decyduje wyłącznie jeden znak w warunku `pomiary[j].TemperaturaC < pomiary[indeksMin].TemperaturaC`. Zmiana `<` na `>` natychmiast przełącza algorytm na sortowanie **malejące**.
+:::
+
+
+
+
+Zabronione jest używanie gotowych metod typu `List.Sort()` czy `OrderBy()`.
+Implementujemy **sortowanie przez wybieranie (Selection Sort)** rosnąco według pola `TemperaturaC`.
+
+W każdej iteracji szukamy indeksu najmniejszego elementu w nieposortowanej części listy,
+a następnie zamieniamy miejscami **całe obiekty `Pomiar`** —
+dzięki temu każda temperatura pozostaje połączona ze swoją datą.
+
+```csharp
+static void SortujRosnaco(List<Pomiar> pomiary)
+{
+    int n = pomiary.Count;
+
+    for (int i = 0; i < n - 1; i++)
+    {
+        int indeksMin = i;
+
+        for (int j = i + 1; j < n; j++)
+        {
+            if (pomiary[j].TemperaturaC < pomiary[indeksMin].TemperaturaC)
+            {
+                indeksMin = j;
+            }
+        }
+
+        if (indeksMin != i)
+        {
+            Pomiar tymczasowy = pomiary[i];
+            pomiary[i] = pomiary[indeksMin];
+            pomiary[indeksMin] = tymczasowy;
+        }
+    }
+}
+```
+
+---
+
+## Krok 6: Generowanie i zapis pliku `raport.txt`
+
+Metoda `ZapiszRaport` buduje listę wierszy `List<string>` zgodnie z wymaganym
+formatem raportu (w tym temperaturami w stopniach Fahrenheita zaokrąglonymi
+do 2 miejsc po kropce: `ToString("F2", CultureInfo.InvariantCulture)`),
+a następnie zapisuje całość jednym wywołaniem `File.WriteAllLines()`.
+
+```csharp
+static void ZapiszRaport(
+    string sciezkaPliku,
+    List<Pomiar> posortowanePomiary,
+    double prog,
+    int liczbaDniOdProgu,
+    int maxDlugosc,
+    string maxStart,
+    string maxKoniec)
+{
+    string progTekst = prog.ToString("F2", CultureInfo.InvariantCulture);
+    string opisSerii = maxDlugosc > 0
+        ? $"{maxDlugosc} dni ({maxStart} - {maxKoniec})"
+        : "0 dni (brak)";
+
+    List<string> linieRaportu = new List<string>
+    {
+        "PODSUMOWANIE ANALIZY",
+        $"Liczba pomiarow: {posortowanePomiary.Count}",
+        $"Prog temperatury: {progTekst} C",
+        $"Liczba dni >= prog: {liczbaDniOdProgu}",
+        $"Najdluzsza seria: {opisSerii}",
+        "POSORTOWANE POMIARY (DATA;TEMP_F)"
+    };
+
+    foreach (Pomiar pomiar in posortowanePomiary)
+    {
+        string tempF = pomiar.TemperaturaF.ToString("F2", CultureInfo.InvariantCulture);
+        linieRaportu.Add($"{pomiar.Data};{tempF}");
+    }
+
+    File.WriteAllLines(sciezkaPliku, linieRaportu);
+}
+```
+
+---
+
+## Krok 7: Złożenie programu w `Main` (pełny kod `Program.cs`)
+
+Poniżej znajduje się kompletny plik gotowy do kompilacji i uruchomienia.
+Zwróć uwagę na kolejność wywołań w `Main`:
+najpierw analiza chronologiczna, potem sortowanie, a na końcu zapis raportu.
+
+
+```csharp
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+
+namespace AnalizaPomiarowPogodowych
+{
+    class Pomiar
+    {
+        public string Data { get; set; }
+        public double TemperaturaC { get; set; }
+
+        public double TemperaturaF => TemperaturaC * 1.8 + 32;
+
+        public Pomiar(string data, double temperaturaC)
+        {
+            Data = data;
+            TemperaturaC = temperaturaC;
+        }
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            string plikWejsciowy = "pomiary.txt";
+            string plikWyjsciowy = "raport.txt";
+
+            if (!File.Exists(plikWejsciowy))
+            {
+                Console.WriteLine($"Blad: Nie znaleziono pliku '{plikWejsciowy}' w katalogu roboczym.");
+                return;
+            }
+
+            // 1. Wczytanie danych
+            List<Pomiar> pomiary = WczytajPomiary(plikWejsciowy);
+            Console.WriteLine($"Wczytano pomiarow: {pomiary.Count}");
+
+            // 2. Pobranie progu od uzytkownika
+            double prog = PobierzProgTemperatury();
+
+            // 3. Analiza na danych w oryginalnej kolejnosci chronologicznej
+            int liczbaDniOdProgu = PoliczDniOdProgu(pomiary, prog);
+            (int maxDlugosc, string maxStart, string maxKoniec) = ZnajdzNajdluzszaSerie(pomiary, prog);
+
+            // 4. Wyswietlenie podsumowania w konsoli
+            string progTekst = prog.ToString("F2", CultureInfo.InvariantCulture);
+            Console.WriteLine("--- WYNIKI ANALIZY ---");
+            Console.WriteLine($"Liczba dni z temperatura >= {progTekst} C: {liczbaDniOdProgu}");
+
+            if (maxDlugosc > 0)
+            {
+                Console.WriteLine($"Najdluzsza seria dni >= {progTekst} C: {maxDlugosc} dni (od {maxStart} do {maxKoniec})");
+            }
+            else
+            {
+                Console.WriteLine($"Najdluzsza seria dni >= {progTekst} C: 0 dni (brak)");
+            }
+
+            // 5. Wlasne sortowanie rosnaco po temperaturze (dopiero po wyznaczeniu serii!)
+            SortujRosnaco(pomiary);
+
+            // 6. Zapis raportu do pliku
+            ZapiszRaport(
+                plikWyjsciowy,
+                pomiary,
+                prog,
+                liczbaDniOdProgu,
+                maxDlugosc,
+                maxStart,
+                maxKoniec);
+
+            Console.WriteLine($"Raport zapisano w pliku {plikWyjsciowy}.");
+        }
+
+        static List<Pomiar> WczytajPomiary(string sciezkaPliku)
+        {
+            List<Pomiar> pomiary = new List<Pomiar>();
+            string[] linie = File.ReadAllLines(sciezkaPliku);
+
+            foreach (string linia in linie)
+            {
+                if (string.IsNullOrWhiteSpace(linia))
+                {
+                    continue;
+                }
+
+                string[] czesci = linia.Split(';');
+                string data = czesci[0].Trim();
+                double temperaturaC = double.Parse(czesci[1].Trim(), CultureInfo.InvariantCulture);
+
+                pomiary.Add(new Pomiar(data, temperaturaC));
+            }
+
+            return pomiary;
+        }
+
+        static double PobierzProgTemperatury()
+        {
+            while (true)
+            {
+                Console.Write("Podaj prog temperatury (C): ");
+                string? wejscie = Console.ReadLine();
+
+                if (double.TryParse(wejscie, NumberStyles.Float, CultureInfo.InvariantCulture, out double prog))
+                {
+                    return prog;
+                }
+
+                Console.WriteLine("Blad: Podaj poprawna liczbe rzeczywista z kropka jako separatorem (np. 10.0).");
+            }
+        }
+
+        static int PoliczDniOdProgu(List<Pomiar> pomiary, double prog)
+        {
+            int licznik = 0;
+
+            foreach (Pomiar pomiar in pomiary)
+            {
+                if (pomiar.TemperaturaC >= prog)
+                {
+                    licznik++;
+                }
+            }
+
+            return licznik;
+        }
+
+        static (int Dlugosc, string Start, string Koniec) ZnajdzNajdluzszaSerie(
+            List<Pomiar> pomiary,
+            double prog)
+        {
+            int aktualnaDlugosc = 0;
+            string aktualnyStart = "";
+
+            int maxDlugosc = 0;
+            string maxStart = "";
+            string maxKoniec = "";
+
+            foreach (Pomiar pomiar in pomiary)
+            {
+                if (pomiar.TemperaturaC >= prog)
+                {
+                    if (aktualnaDlugosc == 0)
+                    {
+                        aktualnyStart = pomiar.Data;
+                    }
+
+                    aktualnaDlugosc++;
+
+                    if (aktualnaDlugosc > maxDlugosc)
+                    {
+                        maxDlugosc = aktualnaDlugosc;
+                        maxStart = aktualnyStart;
+                        maxKoniec = pomiar.Data;
+                    }
+                }
+                else
+                {
+                    aktualnaDlugosc = 0;
+                }
+            }
+
+            return (maxDlugosc, maxStart, maxKoniec);
+        }
+
+        static void SortujRosnaco(List<Pomiar> pomiary)
+        {
+            int n = pomiary.Count;
+
+            for (int i = 0; i < n - 1; i++)
+            {
+                int indeksMin = i;
+
+                for (int j = i + 1; j < n; j++)
+                {
+                    if (pomiary[j].TemperaturaC < pomiary[indeksMin].TemperaturaC)
+                    {
+                        indeksMin = j;
+                    }
+                }
+
+                if (indeksMin != i)
+                {
+                    Pomiar tymczasowy = pomiary[i];
+                    pomiary[i] = pomiary[indeksMin];
+                    pomiary[indeksMin] = tymczasowy;
+                }
+            }
+        }
+
+        static void ZapiszRaport(
+            string sciezkaPliku,
+            List<Pomiar> posortowanePomiary,
+            double prog,
+            int liczbaDniOdProgu,
+            int maxDlugosc,
+            string maxStart,
+            string maxKoniec)
+        {
+            string progTekst = prog.ToString("F2", CultureInfo.InvariantCulture);
+            string opisSerii = maxDlugosc > 0
+                ? $"{maxDlugosc} dni ({maxStart} - {maxKoniec})"
+                : "0 dni (brak)";
+
+            List<string> linieRaportu = new List<string>
+            {
+                "PODSUMOWANIE ANALIZY",
+                $"Liczba pomiarow: {posortowanePomiary.Count}",
+                $"Prog temperatury: {progTekst} C",
+                $"Liczba dni >= prog: {liczbaDniOdProgu}",
+                $"Najdluzsza seria: {opisSerii}",
+                "POSORTOWANE POMIARY (DATA;TEMP_F)"
+            };
+
+            foreach (Pomiar pomiar in posortowanePomiary)
+            {
+                string tempF = pomiar.TemperaturaF.ToString("F2", CultureInfo.InvariantCulture);
+                linieRaportu.Add($"{pomiar.Data};{tempF}");
+            }
+
+            File.WriteAllLines(sciezkaPliku, linieRaportu);
+        }
+    }
+}
+```
+
+---
+
+## Weryfikacja działania
+
+### Plik wejściowy `pomiary.txt`
+
+```text
+2026-04-01;8.5
+2026-04-02;11.0
+2026-04-03;13.4
+2026-04-04;10.0
+2026-04-05;4.5
+2026-04-06;-1.2
+2026-04-07;-2.5
+2026-04-08;9.5
+2026-04-09;14.0
+2026-04-10;16.2
+2026-04-11;18.5
+2026-04-12;15.0
+```
+
+### Wyjście w konsoli
+
+```text
+Wczytano pomiarow: 12
+Podaj prog temperatury (C): 10.0
+--- WYNIKI ANALIZY ---
+Liczba dni z temperatura >= 10.00 C: 7
+Najdluzsza seria dni >= 10.00 C: 4 dni (od 2026-04-09 do 2026-04-12)
+Raport zapisano w pliku raport.txt.
+```
+
+### Wygenerowany plik `raport.txt`
+
+```text
+PODSUMOWANIE ANALIZY
+Liczba pomiarow: 12
+Prog temperatury: 10.00 C
+Liczba dni >= prog: 7
+Najdluzsza seria: 4 dni (2026-04-09 - 2026-04-12)
+POSORTOWANE POMIARY (DATA;TEMP_F)
+2026-04-07;27.50
+2026-04-06;29.84
+2026-04-05;40.10
+2026-04-01;47.30
+2026-04-08;49.10
+2026-04-04;50.00
+2026-04-02;51.80
+2026-04-03;56.12
+2026-04-09;57.20
+2026-04-12;59.00
+2026-04-10;61.16
+2026-04-11;65.30
+```
+
+---
+
+## Najczęstsze pułapki (checklista do omówienia na lekcji)
+
+| Pułapka | Skutek | Jak uniknięto w rozwiązaniu |
+| :--- | :--- | :--- |
+| Brak `CultureInfo.InvariantCulture` | `FormatException` przy wczytywaniu `"8.5"` na polskim Windowsie oraz przecinki zamiast kropek w `raport.txt`. | Jawne użycie `CultureInfo.InvariantCulture` przy `Parse`, `TryParse` i `ToString("F2", ...)`. |
+| Sortowanie przed szukaniem fali ciepła | Program połączy wszystkie ciepłe dni z całego miesiąca w jedną fałszywą serię. | `ZnajdzNajdluzszaSerie()` jest wywoływane przed `SortujRosnaco()`. |
+| Zamiana samej temperatury zamiast obiektu | Daty zostają na starych miejscach i raport przypisuje błędne temperatury do dni. | Zamiana pełnych referencji obiektów `Pomiar` w `SortujRosnaco()`. |
+| Aktualizacja rekordu tylko w gałęzi `else` | Pominięcie najdłuższej serii, jeśli trwa aż do ostatniego wiersza pliku. | Sprawdzanie `aktualnaDlugosc > maxDlugosc` w każdej iteracji spełniającej warunek progu. |

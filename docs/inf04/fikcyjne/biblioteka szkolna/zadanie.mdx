@@ -1,0 +1,206 @@
+---
+title: "Aplikacja konsolowa – Szkolna biblioteka (OOP, pliki, testy)"
+description: "Fikcyjny arkusz zadania konsolowego w stylu egzaminu INF.04 z naciskiem na programowanie obiektowe, operacje na plikach oraz testy jednostkowe."
+id: "konsolowa_3_fikcyjna_info04"
+duration: "45 min"
+languages: ["C#", "C++", "Java", "Python"]
+tags: ["inf04", "konsola", "oop", "pliki", "testy-jednostkowe", "zadanie"]
+---
+
+# Część I. Aplikacja konsolowa – System obsługi szkolnej biblioteki (45 min)
+
+Za pomocą narzędzi do tworzenia aplikacji konsolowych zaimplementuj obiektowy program wspomagający pracę szkolnej biblioteki. Aplikacja wczytuje katalog książek z pliku tekstowego, umożliwia ich wyszukiwanie, wypożyczanie oraz zwracanie, rejestruje historię operacji w pliku dziennika oraz zapisuje zaktualizowany stan katalogu.
+
+Do logiki klas dopisz zestaw **testów jednostkowych**.
+
+---
+
+## Założenia do programu
+
+- Program wykonywany w konsoli.
+- Zastosowany obiektowy język programowania zgodny z zainstalowanym na stanowisku egzaminacyjnym: **C#**, **C++**, **Java** lub **Python**.
+- Program realizowany jest w podejściu **obiektowym** z zachowaniem hermetyzacji (pola prywatne lub chronione, brak zmiennych globalnych).
+- W aplikacji należy zdefiniować dwie współpracujące ze sobą klasy: `Ksiazka` oraz `Biblioteka` zgodnie ze specyfikacją poniżej.
+- Program powinien podejmować zrozumiałą komunikację z użytkownikiem, dane wprowadzane i wyprowadzane powinny być opatrzone czytelnym opisem.
+- Kod powinien być zapisany czytelnie, z zachowaniem zasad czystego formatowania oraz znaczących nazw klas, pól, metod i zmiennych.
+
+---
+
+## Specyfikacja klas
+
+### Klasa `Ksiazka`
+
+Reprezentuje pojedynczy egzemplarz w zbiorach biblioteki.
+
+| Element | Rodzaj / dostęp | Opis |
+| :--- | :--- | :--- |
+| `id` | pole prywatne (`int`) | Unikalny numer inwentarzowy książki. |
+| `tytul` | pole prywatne (`string`) | Tytuł książki. |
+| `autor` | pole prywatne (`string`) | Imię i nazwisko autora. |
+| `rokWydania` | pole prywatne (`int`) | Rok wydania egzemplarza. |
+| `czyWypozyczona` | pole prywatne (`bool`) | Status dostępności (`false` – dostępna, `true` – wypożyczona). |
+| `liczbaKsiazek` | pole statyczne (`int`) | Licznik wszystkich utworzonych instancji klasy `Ksiazka` (zwiększany w konstruktorze). |
+| `Ksiazka(...)` | konstruktor publiczny | Inicjalizuje wszystkie pola (domyślnie `czyWypozyczona = false`, jeżeli nie podano inaczej) i zwiększa `liczbaKsiazek`. |
+| Właściwości / gettery | publiczne (tylko odczyt) | Udostępniają odczyt pól `Id`, `Tytul`, `Autor`, `RokWydania`, `CzyWypozyczona` oraz `LiczbaKsiazek`. Zmiana statusu możliwa **wyłącznie** przez metody `Wypozycz()` i `Zwroc()`. |
+| `Wypozycz()` | metoda publiczna (`bool`) | Jeśli książka jest dostępna, zmienia `czyWypozyczona` na `true` i zwraca `true`. Jeśli była już wypożyczona, nie zmienia stanu i zwraca `false`. |
+| `Zwroc()` | metoda publiczna (`bool`) | Jeśli książka jest wypożyczona, zmienia `czyWypozyczona` na `false` i zwraca `true`. Jeśli była już dostępna, nie zmienia stanu i zwraca `false`. |
+| `PobierzOpis()` | metoda publiczna (`string`) | Zwraca sformatowany opis książki, np. `[1] Lalka - Boleslaw Prus (1890) [DOSTEPNA]`. |
+| `DoWierszaCsv()` | metoda publiczna (`string`) | Zwraca reprezentację obiektu do zapisu w pliku: `ID;TYTUL;AUTOR;ROK;STATUS` (np. `1;Lalka;Boleslaw Prus;1890;false`). |
+
+### Klasa `Biblioteka`
+
+Zarządza kolekcją obiektów `Ksiazka` oraz obsługą plików.
+
+| Element | Rodzaj / dostęp | Opis |
+| :--- | :--- | :--- |
+| `ksiazki` | pole prywatne (lista / kolekcja `Ksiazka`) | Przechowuje wczytane obiekty książek. |
+| `DodajKsiazke(Ksiazka k)` | metoda publiczna (`void`) | Dodaje obiekt książki do kolekcji (ułatwia również budowanie danych w testach jednostkowych). |
+| `WczytajKatalog(string sciezka)` | metoda publiczna (`int`) | Wczytuje dane z pliku tekstowego (`ID;TYTUL;AUTOR;ROK;STATUS`), tworzy obiekty `Ksiazka`, dodaje je do kolekcji i zwraca liczbę wczytanych pozycji. Ignoruje puste wiersze. |
+| `WyszukajPoAutorze(string fraza)` | metoda publiczna (lista `Ksiazka`) | Zwraca listę książek, których pole `Autor` zawiera podaną frazę (**bez rozróżniania wielkości liter**). |
+| `WypozyczKsiazke(int id, string plikHistorii)` | metoda publiczna (`bool`) | Wyszukuje książkę po `id` i wywołuje jej metodę `Wypozycz()`. W razie powodzenia dopisuje wpis do pliku `plikHistorii` w formacie `RRRR-MM-DD GG:MM:SS;WYPOZYCZENIE;ID;TYTUL` i zwraca `true`. W razie braku książki lub gdy jest już wypożyczona – zwraca `false`. |
+| `ZwrocKsiazke(int id, string plikHistorii)` | metoda publiczna (`bool`) | Wyszukuje książkę po `id` i wywołuje jej metodę `Zwroc()`. W razie powodzenia dopisuje wpis do `plikHistorii` (`...;ZWROT;ID;TYTUL`) i zwraca `true`. |
+| `ZapiszKatalog(string sciezka)` | metoda publiczna (`void`) | Zapisuje bieżący stan wszystkich książek do pliku w formacie `ID;TYTUL;AUTOR;ROK;STATUS` (tryb nadpisywania). |
+| `PoliczDostepne()` | metoda publiczna (`int`) | Zwraca liczbę aktualnie dostępnych książek (`CzyWypozyczona == false`). |
+
+---
+
+## Program główny (interfejs konsolowy)
+
+Program główny po uruchomieniu:
+1. Tworzy obiekt klasy `Biblioteka` i wczytuje dane z pliku `katalog.txt` (w przypadku braku pliku wyświetla komunikat błędu i kończy działanie bez awarii).
+2. Wyświetla informację o liczbie wczytanych pozycji, liczbie książek dostępnych oraz wartości pola statycznego `Ksiazka.LiczbaKsiazek`.
+3. Udostępnia użytkownikowi proste menu działające w pętli do momentu wyboru opcji zakończenia:
+   - `1` – Wyświetl wszystkie książki w katalogu.
+   - `2` – Wyszukaj książki po autorze (pobiera frazę z klawiatury i wyświetla pasujące pozycje lub komunikat o braku wyników).
+   - `3` – Wypożycz książkę (pobiera `id`, wywołuje `WypozyczKsiazke`, wyświetla komunikat o powodzeniu lub przyczynie odmowy i zapisuje zdarzenie do `historia.txt`).
+   - `4` – Zwróć książkę (pobiera `id`, wywołuje `ZwrocKsiazke`, wyświetla komunikat i zapisuje zdarzenie do `historia.txt`).
+   - `0` – Zapisz zaktualizowany katalog do pliku `katalog_aktualny.txt` i zakończ program.
+
+---
+
+## Testy jednostkowe
+
+Utwórz osobny projekt testowy (np. **xUnit** / **NUnit** / **MSTest** dla C#, **JUnit** dla Javy, **unittest** / **pytest** dla Pythona) i zaimplementuj co najmniej **5 niezależnych testów jednostkowych** weryfikujących:
+
+1. **Poprawne wypożyczenie dostępnej książki** – metoda `Wypozycz()` zwraca `true`, a właściwość `CzyWypozyczona` przyjmuje wartość `true`.
+2. **Blokada podwójnego wypożyczenia** – ponowne wywołanie `Wypozycz()` na już wypożyczonej książce zwraca `false` i nie zmienia jej statusu.
+3. **Poprawny zwrot oraz próba zwrotu dostępnej książki** – `Zwroc()` na wypożyczonym egzemplarzu zwraca `true` (status zmienia się na `false`), natomiast na dostępnym zwraca `false`.
+4. **Wyszukiwanie po autorze bez względu na wielkość liter** – `WyszukajPoAutorze("mickiewicz")` odnajduje książki autora `"Adam Mickiewicz"`, a dla nieistniejącego nazwiska zwraca pustą kolekcję.
+5. **Wczytywanie i zapisywanie plików** – `WczytajKatalog(...)` poprawnie wczytuje tymczasowy plik testowy (odtwarza pola oraz status `true`/`false`), a `PoliczDostepne()` zwraca oczekiwaną liczbę dostępnych książek.
+
+---
+
+## Wskazówki dla wykonującego zadanie
+
+:::tip[Przydatne metody w C# do tego zadania]
+- **Wyszukiwanie bez rozróżniania wielkości liter:** użyj `ksiazka.Autor.Contains(fraza, StringComparison.OrdinalIgnoreCase)` zamiast ręcznego `ToLower()`.
+- **Konwersja tekstu na `bool`:** `bool.Parse("true")` zwraca `true`, a `bool.Parse("false")` zwraca `false` (nie rozróżnia wielkości liter). Przy zapisie do CSV użyj `CzyWypozyczona.ToString().ToLower()`, aby zachować spójny zapis `true` / `false`.
+- **Dopisanie zdarzenia do historii:** użyj `File.AppendAllText(plikHistorii, linia + Environment.NewLine)` – plik zostanie utworzony automatycznie, jeśli jeszcze nie istnieje.
+- **Testy z plikami:** w teście jednostkowym utwórz tymczasowy plik za pomocą `Path.GetTempFileName()`, zapisz w nim dane testowe przez `File.WriteAllLines(...)`, uruchom metodę `WczytajKatalog()`, sprawdź asercje, a na końcu usuń plik przez `File.Delete(...)` (najlepiej w bloku `finally`).
+:::
+
+---
+
+## Dane wejściowe – plik `katalog.txt`
+
+```text
+1;Lalka;Boleslaw Prus;1890;false
+2;Pan Tadeusz;Adam Mickiewicz;1834;true
+3;Dziady cz. III;Adam Mickiewicz;1832;false
+4;Quo Vadis;Henryk Sienkiewicz;1896;false
+5;Kamienie na szaniec;Aleksander Kaminski;1943;true
+6;Maly Ksiaze;Antoine de Saint-Exupery;1943;false
+7;Zbrodnia i kara;Fiodor Dostojewski;1866;false
+8;Potop;Henryk Sienkiewicz;1886;false
+```
+
+---
+
+## Przykładowe działanie programu (konsola)
+
+```text
+=== SZKOLNA BIBLIOTEKA ===
+Wczytano ksiazek: 8 (dostepnych: 6)
+Laczna liczba utworzonych obiektow Ksiazka: 8
+
+Wybierz operacje:
+1. Wyswietl katalog
+2. Szukaj po autorze
+3. Wypozycz ksiazke
+4. Zwroc ksiazke
+0. Zapisz i zakoncz
+Wybor: 2
+Podaj fragment nazwiska lub imienia autora: sienkiewicz
+Znalezione pozycje (2):
+[4] Quo Vadis - Henryk Sienkiewicz (1896) [DOSTEPNA]
+[8] Potop - Henryk Sienkiewicz (1886) [DOSTEPNA]
+
+Wybor: 3
+Podaj ID ksiazki do wypozyczenia: 4
+Sukces: Wypozyczono ksiazke o ID 4. Zdarzenie zapisano w historia.txt.
+
+Wybor: 3
+Podaj ID ksiazki do wypozyczenia: 4
+Odmowa: Ksiazka o ID 4 nie istnieje lub jest juz wypozyczona.
+
+Wybor: 4
+Podaj ID ksiazki do zwrotu: 2
+Sukces: Zwrocono ksiazke o ID 2. Zdarzenie zapisano w historia.txt.
+
+Wybor: 0
+Zaktualizowany katalog zapisano w pliku katalog_aktualny.txt. Do widzenia!
+```
+
+---
+
+## Oczekiwana zawartość plików wyjściowych
+
+### Plik `historia.txt` (dopisywany)
+
+```text
+2026-12-09 10:15:30;WYPOZYCZENIE;4;Quo Vadis
+2026-12-09 10:16:04;ZWROT;2;Pan Tadeusz
+```
+
+### Plik `katalog_aktualny.txt` (zaktualizowany stan)
+
+```text
+1;Lalka;Boleslaw Prus;1890;false
+2;Pan Tadeusz;Adam Mickiewicz;1834;false
+3;Dziady cz. III;Adam Mickiewicz;1832;false
+4;Quo Vadis;Henryk Sienkiewicz;1896;true
+5;Kamienie na szaniec;Aleksander Kaminski;1943;true
+6;Maly Ksiaze;Antoine de Saint-Exupery;1943;false
+7;Zbrodnia i kara;Fiodor Dostojewski;1866;false
+8;Potop;Henryk Sienkiewicz;1886;false
+```
+
+---
+
+## Zakończenie i przekazanie projektu
+
+Podejmij próbę kompilacji i uruchomienia aplikacji oraz uruchom wszystkie testy jednostkowe, upewniając się, że kończą się wynikiem pozytywnym.
+
+Kod aplikacji oraz projektu testowego przygotuj do nagrania na płytę / oddania. W podfolderze `konsola` powinno znaleźć się archiwum całego rozwiązania o nazwie `konsola.zip`, pliki źródłowe klas i testów, plik `katalog.txt` oraz plik uruchomieniowy (jeżeli istnieje).
+
+
+
+:::tip[Klasa File (System.IO) – podstawowe metody]
+Klasa statyczna `File` wymaga na górze pliku dyrektywy `using System.IO;`. Sama otwiera i zamyka plik po wykonaniu operacji –
+nie potrzebuje `StreamReader`, `StreamWriter` ani bloku `using`.
+
+| Metoda | Co przyjmuje | Co zwraca | Działanie |
+| :--- | :--- | :--- | :--- |
+| `File.Exists(sciezka)` | `string` (ścieżka) | `bool` | Sprawdza, czy plik istnieje (`true` / `false`). |
+| `File.ReadAllText(sciezka)` | `string` (ścieżka) | `string` | Wczytuje całą zawartość pliku jako jeden napis. |
+| `File.ReadAllLines(sciezka)` | `string` (ścieżka) | `string[]` | Wczytuje plik jako tablicę pojedynczych wierszy. |
+| `File.WriteAllText(sciezka, tekst)` | `string`, `string` | `void` | Zapisuje napis do pliku (**nadpisuje** istniejący lub tworzy nowy). |
+| `File.WriteAllLines(sciezka, linie)` | `string`, `string[]` lub `List<string>` | `void` | Zapisuje kolekcję napisów – każdy element w nowej linii (**nadpisuje** plik). |
+| `File.AppendAllText(sciezka, tekst)` | `string`, `string` | `void` | **Dopisuje** tekst na końcu pliku bez kasowania starych danych (nie dodaje samo znaku nowej linii). |
+| `File.AppendAllLines(sciezka, linie)` | `string`, `string[]` lub `List<string>` | `void` | **Dopisuje** kolekcję wierszy na końcu pliku (każdy jako osobna linia). |
+
+**Na co uważać:**
+- Metody `Write*` **nadpisują** plik (poprzednia zawartość znika), a metody `Append*` **dopisują** dane
+na końcu (tworzą też plik, jeśli jeszcze nie istnieje).
+- Metody `Read*` rzucą wyjątek `FileNotFoundException`, jeśli plik nie istnieje – warto najpierw sprawdzić go przez `File.Exists()`.
+:::

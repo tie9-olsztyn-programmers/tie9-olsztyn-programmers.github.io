@@ -1,0 +1,174 @@
+---
+title: "Aplikacja konsolowa – Analiza pomiarów pogodowych"
+---
+
+# Aplikacja konsolowa – Analiza pomiarów pogodowych (40 min)
+
+Za pomocą narzędzi do tworzenia aplikacji konsolowych wykonaj program w języku **C++**, **C#**, **Java** lub **Python**, który wczytuje dzienne pomiary temperatury z pliku tekstowego, analizuje je i zapisuje posortowany raport wynikowy.
+
+---
+
+## Założenia aplikacji
+
+- Program wczytuje dane z pliku tekstowego `pomiary.txt` (znajdującego się w katalogu roboczym). Każdy wiersz jest poprawny i ma postać:
+  ```text
+  DATA;TEMPERATURA_C
+  ```
+  gdzie `DATA` to napis w formacie `RRRR-MM-DD`, a `TEMPERATURA_C` to liczba rzeczywista z kropką jako separatorem dziesiętnym.
+- Do przechowywania pojedynczego pomiaru zdefiniuj własną klasę lub strukturę (np. `Pomiar`) przechowującą datę oraz temperaturę, a wszystkie rekordy przechowuj w tablicy lub kolekcji (np. lista, wektor).
+- Program konwertuje wczytane napisy na liczby zmiennoprzecinkowe oraz przelicza temperatury ze stopni Celsjusza na stopnie Fahrenheita według wzoru:
+  ```text
+  T_F = T_C * 1.8 + 32
+  ```
+- Program pobiera z klawiatury od użytkownika jedną liczbę rzeczywistą: **próg temperatury** w stopniach Celsjusza.
+- Program realizuje zadania algorytmiczne (**bez użycia gotowych metod sortujących z biblioteki standardowej**):
+  1. **Zliczanie dni:** wyznacza liczbę pomiarów, w których temperatura była większa lub równa podanemu progowi.
+  2. **Najdłuższa seria (fala ciepła):** na danych w oryginalnej kolejności z pliku wyznacza najdłuższą serię kolejnych dni z temperaturą większą lub równą progowi (długość serii oraz daty jej początku i końca).
+  3. **Własne sortowanie:** sortuje kolekcję pomiarów rosnąco według temperatury za pomocą samodzielnie zaimplementowanego algorytmu (np. sortowanie przez wybieranie, wstawianie lub bąbelkowe).
+- Program wyświetla podsumowanie w konsoli oraz zapisuje plik wynikowy `raport.txt` zawierający podsumowanie i posortowaną listę pomiarów w formacie `DATA;TEMP_F` (zaokrąglone do 2 miejsc po przecinku).
+- W programie zdefiniuj przynajmniej **trzy funkcje lub metody** (wczytywanie danych z pliku, wyznaczenie najdłuższej serii, własne sortowanie).
+- Nie stosuj zmiennych globalnych. Zadbaj o czytelne nazewnictwo i komunikację z użytkownikiem.
+
+---
+
+## Wskazówki dla wykonującego zadanie
+
+> **Kolejność kroków:** Najdłuższą serię wyznacz **przed** sortowaniem – sortowanie zmienia kolejność chronologiczną dat.
+>
+> **Zamiana całych obiektów:** Podczas sortowania zamieniaj miejscami całe obiekty `Pomiar` (datę razem z temperaturą), a nie same liczby.
+
+### 1. Kropka jako separator dziesiętny (C#)
+
+W pliku `pomiary.txt` separatorem jest kropka (`.`). Aby uniknąć błędów na polskim systemie (który domyślnie używa przecinka), dodaj na górze pliku `using System.Globalization;` i użyj `CultureInfo.InvariantCulture`:
+
+```csharp
+using System.Globalization;
+
+// 1. Odczyt: zamiana tekstu z kropką (np. "13.4") na liczbę double
+string tekst = "13.4";
+double tempC = double.Parse(tekst, CultureInfo.InvariantCulture);
+
+// 2. Zapis: zamiana liczby na tekst z kropką i 2 miejscami po przecinku (wynik: "56.12")
+double tempF = tempC * 1.8 + 32;
+string wynik = tempF.ToString("F2", CultureInfo.InvariantCulture);
+```
+
+*(Wskazówka: dla wejścia z klawiatury uznajemy, że można wpisywać tylko z kropką).*
+
+`CultureInfo.InvariantCulture` wymusza w C# stały, niezależny od ustawień systemu operacyjnego format odczytu i zapisu liczb oraz dat (oparty na standardzie angielskim – z kropką jako separatorem dziesiętnym). Domyślnie metody takie jak `double.Parse()`, `double.TryParse()` czy `ToString()` korzystają z ustawień regionalnych komputera (`CultureInfo.CurrentCulture`). Przez to ten sam program potrafi działać na komputerze z angielskim systemem, a wyrzucić błąd na polskim Windowsie lub Macu.
+
+### 2. Jak obliczyć najdłuższą falę ciepła (algorytm na przykładzie)
+
+Przejdź jedną pętlą po pomiarach w kolejności z pliku. Potrzebujesz pięciu zmiennych pomocniczych:
+- `aktualnaDlugosc = 0`, `aktualnyStart = ""` – liczą serię trwającą teraz,
+- `maxDlugosc = 0`, `maxStart = ""`, `maxKoniec = ""` – pamiętają najlepszą serię znalezioną do tej pory.
+
+W każdym kroku pętli:
+1. Jeśli `temperatura >= prog`:
+   - gdy `aktualnaDlugosc == 0`, zapisz początek nowej serii (`aktualnyStart = data`),
+   - zwiększ `aktualnaDlugosc` o `1`,
+   - sprawdź od razu, czy `aktualnaDlugosc > maxDlugosc` – jeśli tak, zaktualizuj `maxDlugosc`, `maxStart = aktualnyStart` oraz `maxKoniec = data`.
+2. W przeciwnym razie (`temperatura < prog`):
+   - seria została przerwana – wyzeruj `aktualnaDlugosc = 0`.
+
+**Przykład działania dla progu `10.0`:**
+
+| Data | Temp. | `>= 10.0`? | `aktualnaDlugosc` (start) | `maxDlugosc` (zakres) | Co się dzieje? |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `01.04` | `8.0` | nie | `0` | `0` | Poniżej progu – brak serii |
+| `02.04` | `12.0` | tak | `1` (start: `02.04`) | `1` (`02.04 – 02.04`) | Nowa seria i nowy rekord |
+| `03.04` | `14.0` | tak | `2` (start: `02.04`) | `2` (`02.04 – 03.04`) | Seria rośnie – nowy rekord |
+| `04.04` | `7.5` | nie | `0` | `2` (`02.04 – 03.04`) | Przerwanie serii (reset licznika) |
+| `05.04` | `10.0` | tak | `1` (start: `05.04`) | `2` (`02.04 – 03.04`) | Nowa seria (`10.0` spełnia `>=`) |
+| `06.04` | `13.0` | tak | `2` (start: `05.04`) | `2` (`02.04 – 03.04`) | Wyrównanie rekordu |
+| `07.04` | `16.0` | tak | `3` (start: `05.04`) | `3` (`05.04 – 07.04`) | Pobicie rekordu na końcu pliku |
+
+Dzięki sprawdzaniu rekordu w każdym kroku pętli algorytm poprawnie wykryje serię nawet wtedy, gdy kończy się ona na ostatnim wierszu pliku.
+
+### 3. Odczyt i zapis plików za pomocą klasy `File` (C#)
+
+Na górze pliku dodaj `using System.IO;`. Klasa `File` sama otwiera i zamyka plik – nie wymaga `StreamWriter` ani bloku `using`.
+
+**Odczyt z pliku:**
+
+```csharp
+using System.IO;
+
+// 1. Cały plik jako tablica wierszy
+string[] linie = File.ReadAllLines("pomiary.txt");
+
+// 2. Cały plik jako jeden długi napis
+string calyTekst = File.ReadAllText("pomiary.txt");
+```
+
+**Zapis do pliku:**
+
+```csharp
+// 1. Zapis listy lub tablicy napisów – każdy element to nowy wiersz (nadpisuje plik)
+List<string> linieRaportu = new List<string>();
+File.WriteAllLines("raport.txt", linieRaportu);
+
+// 2. Zapis jednego napisu (nadpisuje plik)
+File.WriteAllText("raport.txt", "Pierwsza linia\nDruga linia");
+
+// 3. Dopisanie tekstu na końcu istniejącego pliku (nie usuwa starej zawartości)
+File.AppendAllText("raport.txt", "\nKolejna dopisana linia");
+File.AppendAllLines("raport.txt", linieRaportu); // dopisanie całej listy wierszy
+```
+
+---
+
+## Dane wejściowe – plik `pomiary.txt`
+
+```text
+2026-04-01;8.5
+2026-04-02;11.0
+2026-04-03;13.4
+2026-04-04;10.0
+2026-04-05;4.5
+2026-04-06;-1.2
+2026-04-07;-2.5
+2026-04-08;9.5
+2026-04-09;14.0
+2026-04-10;16.2
+2026-04-11;18.5
+2026-04-12;15.0
+```
+
+---
+
+## Przykładowe działanie programu (konsola)
+
+```text
+Wczytano pomiarow: 12
+Podaj prog temperatury (C): 10.0
+--- WYNIKI ANALIZY ---
+Liczba dni z temperatura >= 10.00 C: 7
+Najdluzsza seria dni >= 10.00 C: 4 dni (od 2026-04-09 do 2026-04-12)
+Raport zapisano w pliku raport.txt.
+```
+
+---
+
+## Oczekiwana zawartość pliku `raport.txt`
+
+```text
+PODSUMOWANIE ANALIZY
+Liczba pomiarow: 12
+Prog temperatury: 10.00 C
+Liczba dni >= prog: 7
+Najdluzsza seria: 4 dni (2026-04-09 - 2026-04-12)
+POSORTOWANE POMIARY (DATA;TEMP_F)
+2026-04-07;27.50
+2026-04-06;29.84
+2026-04-05;40.10
+2026-04-01;47.30
+2026-04-08;49.10
+2026-04-04;50.00
+2026-04-02;51.80
+2026-04-03;56.12
+2026-04-09;57.20
+2026-04-12;59.00
+2026-04-10;61.16
+2026-04-11;65.30
+```

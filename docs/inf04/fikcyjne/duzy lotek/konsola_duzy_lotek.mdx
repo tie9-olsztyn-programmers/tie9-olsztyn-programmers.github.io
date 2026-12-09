@@ -1,0 +1,209 @@
+---
+title: Aplikacja konsolowa „Duży Lotek” (C#)
+---
+
+
+## Krok 1: Planowanie architektury i stałych
+Zanim napiszesz pierwszą linię kodu, wydziel wymagania na osobne metody.
+Unikaj tzw. „magicznych liczb” (np. wpisywania 6 czy 49 w wielu miejscach) — zdefiniuj je jako stałe (`const`)
+na początku klasy.
+
+
+### Plan metod:
+- `PobierzLiczbyUzytkownika()` – pobiera i waliduje 6 liczb od gracza.
+- `WylosujLiczby()` – generuje 6 unikalnych liczb z zakresu 1–49.
+- `SprawdzWynik(...)` – porównuje oba zestawy i zwraca liczbę trafień oraz trafione wartości.
+- `ZapiszWynikDoPliku(...)` – dopisuje wynik do pliku wyniki.txt z obsługą błędów.
+- `Main()` – łączy wszystkie kroki i obsługuje komunikację w konsoli.
+
+```csharp
+using System;
+using System.Collections.Generic;
+using System.IO;
+
+namespace DuzyLotek
+{
+    class Program
+    {
+        const int IloscLiczb = 6;
+        const int MinLiczba = 1;
+        const int MaxLiczba = 49;
+        const string NazwaPliku = "wyniki.txt";
+    }
+}
+
+```
+
+:::tip
+Wskazówka dydaktyczna: Kolekcja `List<int>` jest w tym zadaniu wygodniejsza niż zwykła tablica `int[]`,
+ponieważ udostępnia gotowe metody ``.Contains()`` (sprawdzanie duplikatów) oraz `.Sort()`
+(uporządkowanie liczb przed wyświetleniem).
+
+:::
+
+
+## Krok 2: Pobieranie i walidacja liczb od użytkownika
+
+Metoda musi pilnować trzech warunków dla każdej wprowadzonej wartości:
+- **Typ liczbowy** – używamy `int.TryParse()`, aby błędny tekst (np. "abc") nie zakończył programu wyjątkiem.
+- **Zakres 1–49** – sprawdzamy, czy liczba mieści się w dozwolonym przedziale.
+- **Unikalność** – sprawdzamy za pomocą `.Contains()`, czy użytkownik nie podał już tej samej liczby.
+- Pętla `while` działa tak długo, aż lista osiągnie dokładnie 6 poprawnych elementów.
+
+```csharp
+static List<int> PobierzLiczbyUzytkownika()
+{
+    List<int> liczbyUzytkownika = new List<int>();
+    Console.WriteLine($"Podaj {IloscLiczb} unikalnych liczb z zakresu od {MinLiczba} do {MaxLiczba}:");
+
+    while (liczbyUzytkownika.Count < IloscLiczb)
+    {
+        Console.Write($"Liczba {liczbyUzytkownika.Count + 1}: ");
+        string? wejscie = Console.ReadLine();
+
+        if (!int.TryParse(wejscie, out int liczba))
+        {
+            Console.WriteLine("Błąd: Podana wartość nie jest liczbą całkowitą. Spróbuj ponownie.");
+            continue;
+        }
+
+        if (liczba < MinLiczba || liczba > MaxLiczba)
+        {
+            Console.WriteLine($"Błąd: Liczba musi mieścić się w zakresie od {MinLiczba} do {MaxLiczba}. Spróbuj ponownie.");
+            continue;
+        }
+
+        if (liczbyUzytkownika.Contains(liczba))
+        {
+            Console.WriteLine("Błąd: Ta liczba została już podana. Wprowadź inną wartość.");
+            continue;
+        }
+
+        liczbyUzytkownika.Add(liczba);
+    }
+
+    liczbyUzytkownika.Sort();
+    return liczbyUzytkownika;
+}
+
+```
+
+:::tip
+Dlaczego continue? Instrukcja continue natychmiast wraca na początek pętli while, pomijając dodanie błędnej wartości do listy. Licznik liczbyUzytkownika.Count nie rośnie, więc program ponownie prosi o tę samą pozycję.
+
+:::
+
+## Krok 3: Losowanie 6 unikalnych liczb
+
+Do losowania służy klasa Random. Należy pamiętać o kluczowej zasadzie metody `Next(min, max)`:
+górna granica jest wykluczona (przedział lewostronnie domknięty).
+Aby wylosować liczby od 1 do 49 włącznie, musimy wywołać `random.Next(1, 50)`, czyli `Next(MinLiczba, MaxLiczba + 1)`.
+
+```csharp
+static List<int> WylosujLiczby()
+{
+    Random random = new Random();
+    List<int> wylosowaneLiczby = new List<int>();
+
+    while (wylosowaneLiczby.Count < IloscLiczb)
+    {
+        int liczba = random.Next(MinLiczba, MaxLiczba + 1);
+
+        if (!wylosowaneLiczby.Contains(liczba))
+        {
+            wylosowaneLiczby.Add(liczba);
+        }
+    }
+
+    wylosowaneLiczby.Sort();
+    return wylosowaneLiczby;
+}
+
+```
+
+
+## Krok 4: Sprawdzanie wyniku losowania
+Metoda przyjmuje obie listy i zwraca krotkę nazwaną `(int LiczbaTrafien, List<int> TrafioneLiczby)`.
+Dzięki temu jedna funkcja w czytelny sposób przekazuje jednocześnie liczbę trafień oraz konkretne trafione wartości,
+bez konieczności tworzenia osobnej klasy pomocniczej.
+
+
+
+## Krok 5: Zapis wyniku do pliku z obsługą błędów
+Plik `wyniki.txt` musi być otwierany w trybie dopisywania (`File.AppendAllText`), aby historia poprzednich
+gier nie była kasowana. Całą operację otaczamy blokiem `try-catch`, co chroni aplikację przed awarią
+np. w przypadku braku uprawnień zapisu na dysku.
+Metoda zwraca wartość `bool` (`true` przy powodzeniu, `false` przy błędzie),
+dzięki czemu program główny może wyświetlić odpowiedni komunikat.
+
+
+## Krok 6: Złożenie programu głównego (Main)
+Metoda `Main` pełni rolę dyrygenta: wywołuje kolejno przygotowane funkcje,
+prezentuje wyniki użytkownikowi i uruchamia zapis do pliku.
+
+```csharp
+static void Main(string[] args)
+{
+    Console.WriteLine("=== SYMULATOR GRY DUŻY LOTEK ===");
+    Console.WriteLine();
+
+    // 1. Pobranie danych od użytkownika
+    List<int> liczbyUzytkownika = PobierzLiczbyUzytkownika();
+
+    // 2. Losowanie liczb
+    List<int> liczbyWylosowane = WylosujLiczby();
+
+    // 3. Sprawdzenie wyniku (dekonstrukcja krotki)
+    (int liczbaTrafien, List<int> trafioneLiczby) = SprawdzWynik(liczbyUzytkownika, liczbyWylosowane);
+
+    // 4. Wyświetlenie podsumowania w konsoli
+    Console.WriteLine();
+    Console.WriteLine("--- WYNIKI LOSOWANIA ---");
+    Console.WriteLine($"Twoje liczby:     {string.Join(", ", liczbyUzytkownika)}");
+    Console.WriteLine($"Wylosowane:       {string.Join(", ", liczbyWylosowane)}");
+    Console.WriteLine($"Liczba trafień:   {liczbaTrafien}");
+
+    if (liczbaTrafien > 0)
+    {
+        Console.WriteLine($"Trafione liczby:  {string.Join(", ", trafioneLiczby)}");
+    }
+    else
+    {
+        Console.WriteLine("Niestety, tym razem nie udało się trafić żadnej liczby.");
+    }
+
+    // 5. Zapis do pliku i informacja zwrotna
+    Console.WriteLine();
+    bool czyZapisano = ZapiszWynikDoPliku(
+        liczbyUzytkownika,
+        liczbyWylosowane,
+        liczbaTrafien,
+        trafioneLiczby);
+
+    if (czyZapisano)
+    {
+        Console.WriteLine($"Wynik losowania został pomyślnie zapisany do pliku '{NazwaPliku}'.");
+    }
+}
+
+
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
