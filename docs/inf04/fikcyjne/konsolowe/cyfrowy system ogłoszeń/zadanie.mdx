@@ -1,0 +1,87 @@
+# Zadanie egzaminacyjne: Cyfrowy System Ogłoszeń Szkolnych (Aplikacja konsolowa i testy)
+
+Wykonaj aplikację konsolową w języku **C#** oraz testy jednostkowe według poniższych wskazań.
+
+:::info Organizacja plików
+Utwórz folder główny i nazwij go swoim numerem zdającego (**PESEL**). Wewnątrz utwórz dwa podfoldery:
+- `konsolowa`
+- `testy`
+:::
+
+---
+
+## Część I. Aplikacja konsolowa
+
+Zaprogramuj klasę o nazwie `Ogloszenie`, implementującą logikę zarządzania szkolnymi komunikatami i terminami.
+
+### Założenia ogólne
+- Aplikacja wykonywana w konsoli, napisana w języku **C#**.
+- Zastosowana hermetyzacja (enkapsulacja) danych.
+- Znaczące nazewnictwo zmiennych, właściwości i metod oraz czyste formatowanie kodu.
+
+### Struktura klasy `Ogloszenie`
+
+1. **Właściwości publiczne tylko do odczytu z zewnątrz (`{ get; private set; }`)**:
+   - `Id` (`int`) – unikalny numer ogłoszenia nadawany automatycznie (zaczynając od `1`) przy użyciu prywatnego pola statycznego zliczającego utworzone obiekty,
+   - `Tresc` (`string`) – treść ogłoszenia,
+   - `DniDoTerminu` (`int`) – liczba dni do upłynięcia terminu,
+   - `CzyAktywne` (`bool`) – status aktywności ogłoszenia (domyślnie `true`).
+
+2. **Konstruktor dwuargumentowy `Ogloszenie(string tresc, int dniDoTerminu)`**:
+   - nadaje kolejne `Id`,
+   - jeśli `tresc` jest `null`, pusta lub zawiera wyłącznie białe znaki (`string.IsNullOrWhiteSpace`), ustawia wartość `"Brak treści"`,
+   - jeśli `dniDoTerminu` jest mniejsze od `0`, automatycznie ustawia wartość `0`,
+   - ustawia `CzyAktywne` na `true`.
+
+3. **Metoda publiczna `PobierzKomunikatPilnosci()`** (zwracająca `string`):
+   - jeśli ogłoszenie jest nieaktywne (`CzyAktywne == false`):
+     > `ARCHIWALNE: [Tresc]`
+   - jeśli jest aktywne i `DniDoTerminu == 0`:
+     > `PILNE: [Tresc] - Termin upływa dzisiaj!`
+   - jeśli jest aktywne i `DniDoTerminu` mieści się w przedziale od `1` do `3`:
+     > `UWAGA: [Tresc] - Zbliża się termin (pozostało dni: [DniDoTerminu])`
+   - w pozostałych przypadkach:
+     > `INFORMACJA: [Tresc]`
+
+4. **Metoda publiczna `Dezaktywuj()`** (`void`):
+   - zmienia `CzyAktywne` na `false`.
+
+5. **Metoda publiczna `PrzedluzTermin(int dodatkoweDni)`** (`bool`):
+   - jeżeli ogłoszenie jest aktywne **oraz** `dodatkoweDni > 0`, zwiększa `DniDoTerminu` o `dodatkoweDni` i zwraca `true`,
+   - w przeciwnym razie nie zmienia terminu i zwraca `false`.
+
+### Program główny (`Main`)
+1. Utwórz listę obiektów (`List<Ogloszenie>`).
+2. Pobierz z klawiatury dane dla **3 ogłoszeń** (treść oraz liczbę dni do terminu). Zabezpiecz wczytywanie liczby przed błędnym formatem (np. za pomocą `int.TryParse`).
+3. Wyświetl w konsoli wszystkie ogłoszenia (ich `Id` oraz wynik metody `PobierzKomunikatPilnosci()`).
+4. Przedłuż termin pierwszego ogłoszenia o `2` dni, a ostatnie ogłoszenie dezaktywuj.
+5. Ponownie wyświetl zaktualizowaną listę ogłoszeń w konsoli.
+6. Wykonaj zrzuty ekranu dokumentujące działanie programu (wprowadzanie danych oraz stan listy przed i po modyfikacji). Zapisz je w folderze `konsolowa` pod nazwami `konsola1.png` i `konsola2.png`.
+
+---
+
+## Część II. Testy jednostkowe
+
+Wykonaj testy jednostkowe klasy `Ogloszenie`, wykorzystując bibliotekę testową dla języka C# (**xUnit**, **NUnit** lub **MSTest**).
+
+### Wymagane przypadki testowe
+1. **Poprawne utworzenie obiektu:** konstruktor poprawnie przypisuje treść, liczbę dni oraz ustawia `CzyAktywne` na `true`.
+2. **Walidacja ujemnych dni:** podanie ujemnej liczby dni (np. `-5`) skutkuje ustawieniem `DniDoTerminu` na `0`.
+3. **Walidacja pustej treści:** podanie pustego ciągu lub samych spacji (`"   "`) skutkuje ustawieniem treści `"Brak treści"`.
+4. **Komunikaty pilności:** metoda `PobierzKomunikatPilnosci()` zwraca poprawny napis dla `0` dni, `2` dni, `5` dni oraz dla ogłoszenia dezaktywowanego (`ARCHIWALNE`).
+5. **Przedłużanie terminu:** metoda `PrzedluzTermin()` zwraca `true` i zwiększa liczbę dni dla aktywnego ogłoszenia i wartości dodatniej, natomiast zwraca `false` i nie zmienia stanu dla wartości `<= 0` lub ogłoszenia nieaktywnego.
+
+Nazwy metod testujących zapisz zgodnie z konwencją C# (np. `Konstruktor_DlaUjemnychDni_UstawiaZero()`). Uruchom wszystkie testy, wykonaj zrzuty ekranu potwierdzające ich pomyślne wykonanie (`test1.png`, itd.) i zapisz w folderze `testy`.
+
+---
+
+## Dokumentacja i oddanie pracy
+
+Utwórz plik tekstowy `egzamin.txt` w głównym folderze (nazwanym numerem PESEL). Plik powinien zawierać:
+- nazwę systemu operacyjnego,
+- środowisko programistyczne (IDE),
+- wersję .NET SDK oraz użytą bibliotekę testową.
+
+:::warning Przed archiwizacją
+Upewnij się, że projekt kompiluje się bez błędów, a wszystkie wymagane zrzuty ekranu znajdują się w odpowiednich podfolderach (`konsolowa`, `testy`), po czym spakuj cały folder główny do jednego archiwum.
+:::

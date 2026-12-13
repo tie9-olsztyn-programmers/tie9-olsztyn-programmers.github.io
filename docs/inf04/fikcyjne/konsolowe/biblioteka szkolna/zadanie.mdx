@@ -1,10 +1,6 @@
 ---
 title: "Aplikacja konsolowa – Szkolna biblioteka (OOP, pliki, testy)"
-description: "Fikcyjny arkusz zadania konsolowego w stylu egzaminu INF.04 z naciskiem na programowanie obiektowe, operacje na plikach oraz testy jednostkowe."
-id: "konsolowa_3_fikcyjna_info04"
-duration: "45 min"
-languages: ["C#", "C++", "Java", "Python"]
-tags: ["inf04", "konsola", "oop", "pliki", "testy-jednostkowe", "zadanie"]
+
 ---
 
 # Część I. Aplikacja konsolowa – System obsługi szkolnej biblioteki (45 min)
@@ -98,6 +94,36 @@ Utwórz osobny projekt testowy (np. **xUnit** / **NUnit** / **MSTest** dla C#, *
 - **Dopisanie zdarzenia do historii:** użyj `File.AppendAllText(plikHistorii, linia + Environment.NewLine)` – plik zostanie utworzony automatycznie, jeśli jeszcze nie istnieje.
 - **Testy z plikami:** w teście jednostkowym utwórz tymczasowy plik za pomocą `Path.GetTempFileName()`, zapisz w nim dane testowe przez `File.WriteAllLines(...)`, uruchom metodę `WczytajKatalog()`, sprawdź asercje, a na końcu usuń plik przez `File.Delete(...)` (najlepiej w bloku `finally`).
 :::
+
+:::tip[Dlaczego `Contains(..., StringComparison.OrdinalIgnoreCase)` jest lepsze niż `ToLower()`?]
+Zamiast ręcznie zamieniać oba napisy na małe litery:
+
+```csharp
+// ❌ Podejście stare / nieoptymalne
+if (ksiazka.Autor.ToLower().Contains(fraza.ToLower()))
+```
+
+użyj wbudowanego parametru porównywania napisów:
+
+```csharp
+// ✅ Podejście zalecane w nowoczesnym C#
+if (ksiazka.Autor.Contains(fraza, StringComparison.OrdinalIgnoreCase))
+```
+
+**Czym jest `StringComparison.OrdinalIgnoreCase`?**
+To tryb porównywania tekstu, który sprawdza znaki bezpośrednio po ich kodach Unicode (`Ordinal`), pomijając różnicę między małymi a wielkimi literami (`IgnoreCase`).
+
+**Trzy powody, dla których wygrywa z `ToLower()`:**
+
+1. **Zero zbędnych alokacji w pamięci:** Typ `string` w C# jest niemutowalny (nie można go zmienić w miejscu). Zapis `Autor.ToLower().Contains(fraza.ToLower())` przy **każdej** sprawdzanej książce tworzy w pamięci **dwa zupełnie nowe napisy**, które zaraz trafiają do kosza (Garbage Collectora). `OrdinalIgnoreCase` porównuje znaki w locie – nie tworzy żadnego nowego obiektu.
+2. **Brak błędów regionalnych (tzw. problem „tureckiego I”):** Metoda `ToLower()` korzysta z ustawień językowych systemu operacyjnego. Na komputerze z językiem tureckim wielkie `"I"` zamienia się w bezkropkowe `"ı"`, a nie `"i"`, przez co wyszukiwanie potrafi zawieść. `OrdinalIgnoreCase` działa identycznie na każdym komputerze na świecie.
+3. **Czytelniejsza intencja:** Kod wprost komunikuje cel – *„szukaj bez rozróżniania wielkości liter”* – zamiast modyfikować dane tylko po to, by je porównać.
+
+*(Uwaga: to przeciążenie działa w nowoczesnym .NET Core / .NET 5+. W bardzo starym .NET Framework 4.x ten sam efekt daje `ksiazka.Autor.IndexOf(fraza, StringComparison.OrdinalIgnoreCase) >= 0`.)*
+:::
+
+
+
 
 ---
 

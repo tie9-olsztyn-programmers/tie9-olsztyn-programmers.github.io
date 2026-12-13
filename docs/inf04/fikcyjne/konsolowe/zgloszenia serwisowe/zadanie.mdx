@@ -1,0 +1,92 @@
+# Zadanie egzaminacyjne: System Zgłoszeń Serwisowych (Aplikacja konsolowa C#)
+
+- **Kwalifikacja:** INF.04 – Projektowanie, programowanie i testowanie aplikacji
+- **Numer zadania:** 01-CS
+- **Język programowania:** C#
+
+:::info Organizacja plików
+Utwórz folder główny i nazwij go swoim numerem zdającego (**PESEL** / numer stanowiska). Wewnątrz utwórz podfoldery:
+- `konsola` – kod źródłowy aplikacji oraz zrzuty ekranu z jej działania,
+- `dokumentacja` – plik `egzamin.txt` z opisem użytych narzędzi.
+:::
+
+---
+
+## Treść zadania
+
+Napisz aplikację konsolową w języku **C#**, która umożliwia zarządzanie listą zgłoszeń serwisowych. Program powinien być zrealizowany w paradygmacie obiektowym z wyraźnym podziałem odpowiedzialności na trzy klasy:
+
+- `Ticket` – model pojedynczego zgłoszenia (dane i walidacja),
+- `TicketService` – logika biznesowa i operacje na kolekcji zgłoszeń,
+- `Program` – interfejs tekstowy (menu) oraz bezpieczna obsługa interakcji z użytkownikiem.
+
+---
+
+## Struktura klas
+
+### 1. Typ wyliczeniowy `TicketStatus` i klasa `Ticket`
+Zdefiniuj typ wyliczeniowy `TicketStatus` z wartościami: `Otwarte`, `Zamkniete`.
+
+Klasa `Ticket` powinna posiadać właściwości (`{ get; private set; }`):
+- `Id` (`int`) – unikalny identyfikator zgłoszenia,
+- `Title` (`string`) – tytuł zgłoszenia (nie może być pusty ani składać się wyłącznie z białych znaków),
+- `Priority` (`int`) – priorytet zgłoszenia w zakresie od `1` (najniższy) do `5` (najwyższy),
+- `Status` (`TicketStatus`) – status zgłoszenia (domyślnie `TicketStatus.Otwarte`).
+
+**Wymagania dodatkowe dla klasy `Ticket`:**
+- Konstruktor `Ticket(int id, string title, int priority)` sprawdza poprawność danych:
+  - jeżeli `title` jest pusty lub `null`, rzuca wyjątek `ArgumentException`,
+  - jeżeli `priority` jest spoza zakresu `1–5`, rzuca wyjątek `ArgumentOutOfRangeException`.
+- Metoda `Close()` zmienia `Status` na `TicketStatus.Zamkniete`.
+
+---
+
+### 2. Klasa `TicketService`
+Przechowuje zgłoszenia w prywatnej liście (`List<Ticket>`) oraz automatycznie zarządza kolejnymi numerami `Id` (zaczynając od `1`). Powinna udostępniać następujące metody publiczne:
+
+| Metoda | Opis działania |
+| :--- | :--- |
+| `AddTicket(string title, int priority)` | Tworzy nowy obiekt `Ticket` z kolejnym wolnym `Id`, dodaje go do listy i zwraca utworzony obiekt `Ticket`. |
+| `GetAllTickets()` | Zwraca listę wszystkich zgłoszeń (`List<Ticket>`). |
+| `GetTicketById(int id)` | Zwraca obiekt `Ticket` o podanym `id` lub `null`, jeżeli zgłoszenie nie istnieje. |
+| `GetHighPriorityTickets(int minPriority)` | Zwraca listę otwartych zgłoszeń o priorytecie `>= minPriority`, posortowaną malejąco według priorytetu. |
+| `CloseTicket(int id)` | Zmienia status zgłoszenia o podanym `id` na `Zamkniete`. Zwraca `true`, jeśli operacja się powiodła, lub `false`, jeśli nie znaleziono zgłoszenia (lub było już zamknięte). |
+
+---
+
+## Wymagania funkcjonalne (`Program`)
+
+1. Program wyświetla w pętli czytelne menu tekstowe umożliwiające:
+   - dodanie nowego zgłoszenia,
+   - wyświetlenie wszystkich zgłoszeń,
+   - wyświetlenie otwartych zgłoszeń o priorytecie równym lub wyższym od podanego (np. `>= 4`),
+   - wyszukanie zgłoszenia po `Id`,
+   - zamknięcie zgłoszenia po `Id`,
+   - zakończenie programu.
+2. **Odporność na błędy użytkownika:** wczytywanie liczb (opcja menu, `Id`, `Priority`) musi być zabezpieczone przed wpisaniem tekstu (np. `int.TryParse`), a wyjątki z konstruktora `Ticket` powinny być przechwytywane (`try-catch`) z wyświetleniem czytelnego komunikatu błędu zamiast zamykania programu.
+3. **Formatowanie wyjścia w konsoli:**
+   - Lista zgłoszeń wyświetlana w pętli (każde zgłoszenie w osobnej linii):
+     ```text
+     Id | Title | Priority | Status
+     ```
+     *(Jeśli lista jest pusta, wyświetl komunikat: `Brak zgłoszeń do wyświetlenia.`)*
+   - Pojedyncze zgłoszenie zwrócone przez `GetTicketById(int id)`:
+     ```text
+     Id: <wartość>, Title: <wartość>, Priority: <wartość>, Status: <wartość>
+     ```
+   - Brak zgłoszenia o podanym `Id` (`null`): czytelny komunikat, np. `Nie znaleziono zgłoszenia o podanym identyfikatorze.`
+
+:::tip Jakość kodu
+Stosuj znaczące nazwy zmiennych i metod, zadbaj o spójne formatowanie kodu oraz unikaj mieszania logiki biznesowej (`TicketService`) z wywołaniami `Console.WriteLine` (te powinny znajdować się wyłącznie w klasie `Program`).
+:::
+
+---
+
+## Dokumentacja i oddanie pracy
+
+1. Wykonaj zrzuty ekranu dokumentujące działanie aplikacji (dodanie minimum 3 zgłoszeń, wyświetlenie listy, filtrowanie po priorytecie, zamknięcie zgłoszenia oraz próbę wyszukania nieistniejącego `Id`) i zapisz je w folderze `konsola` (`konsola1.png`, `konsola2.png`, itd.).
+2. W folderze `dokumentacja` utwórz plik `egzamin.txt` zawierający informacje o systemie operacyjnym, środowisku IDE oraz wersji .NET SDK.
+
+:::warning Przed archiwizacją
+Upewnij się, że projekt buduje się i uruchamia bez błędów, a następnie spakuj cały folder główny do jednego archiwum.
+:::

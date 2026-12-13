@@ -1,0 +1,140 @@
+---
+title: Kino - aplikacja webowa
+---
+
+
+#  Aplikacja webowa
+Z zastosowaniem dostępnego na stanowisku egzaminacyjnym frameworka Angular lub biblioteki React.js wykonaj aplikację
+internetową typu **front-end realizującą funkcję prezentacji repertuaru kina** oraz **formularza rezerwacji biletów**
+Na pulpicie znajduje się archiwum z materiałami do wykonania zadania o nazwie pliki_kino.zip, zabezpieczone hasłem: B1lety!2026.
+
+## Wygląd aplikacji
+
+<figure style={{ textAlign: 'center', margin: '2rem 0' }}>
+    <img
+    src={require('./img/prototyp-kino.jpeg').default}
+    alt="Obraz 1. Prototyp interfejsu aplikacji Repertuar kina"
+    style={{
+        maxWidth: '550px',
+        width: '100%',
+        borderRadius: '8px',
+        border: '1px solid #d0d7de',
+        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.08)'
+    }}
+    />
+    <figcaption style={{ marginTop: '0.5rem', fontSize: '0.9rem', color: '#656d76' }}>
+        Obraz 1. Stan początkowy aplikacji
+    </figcaption>
+</figure>
+
+
+
+## Założenia aplikacji
+
+### Architektura i źródła danych
+- Aplikacja składa się z jednego komponentu, w którego górnej części znajduje się repertuar z plakatami filmowymi, a w dolnej formularz rezerwacji biletów *(stan początkowy przedstawiono na obrazie 1)*.
+- Do utworzenia aplikacji należy wykorzystać grafiki plakatów oraz plik `dane.txt` wypakowane z archiwum.
+- Obrazy należy umieścić w folderze `assets` (`egzamin/src/assets` lub `egzamin/public/assets`).
+- Dokument `dane.txt` zawiera listę obiektów opisujących seanse filmowe, którą należy skopiować jako elementy tablicy w stanie komponentu. Każdy obiekt zawiera pola:
+  - `id` – unikalny identyfikator seansu,
+  - `title` – tytuł filmu,
+  - `alt` – tekst alternatywny dla plakatu,
+  - `filename` – nazwa pliku z plakatem,
+  - `time` – godzina rozpoczęcia seansu,
+  - `seats` – liczba wolnych miejsc na sali.
+
+---
+
+### Struktura widoku komponentu
+
+1. **Nagłówek główny (`<h1>`)** o treści: `Repertuar kina`.
+2. **Sekcja z blokami filmów** wyświetlanymi jeden obok drugiego (z zawijaniem wierszy). Każdy blok zawiera:
+   - plakat filmu formatowany stylem: marginesy zewnętrzne `5 px`, zaokrąglone rogi, wysokość `250 px`,
+   - nagłówek czwartego stopnia (`<h4>`) z tytułem filmu,
+   - akapit wyświetlający godzinę seansu (np. `Godzina: 17:30`),
+   - akapit wyświetlający liczbę wolnych miejsc (np. `Wolne miejsca: 15`); jeżeli liczba wolnych miejsc wynosi `0`, zamiast liczby należy wyświetlić wyróżniony na czerwono napis `Brak wolnych miejsc`.
+3. **Nagłówek drugiego stopnia (`<h2>`)** o treści: `Rezerwacja biletów`.
+4. **Formularz rezerwacji** zawierający:
+   - etykietę `Wybierz film` oraz listę rozwijaną (`<select>`), której opcje generowane są dynamicznie na podstawie tablicy obiektów w formacie: `Tytuł filmu (godzina)`,
+   - etykietę `Adres e-mail` oraz pole tekstowe typu `email` z tekstem zastępczym (`placeholder`): `Wpisz adres e-mail`,
+   - etykietę `Liczba biletów` oraz pole liczbowe typu `number` (wartość początkowa `1`),
+   - etykietę `Rodzaj biletu` oraz dwa pola wyboru typu `radio` zgrupowane tą samą nazwą: `Normalny (30 zł)` (domyślnie zaznaczone) oraz `Ulgowy (20 zł)`,
+   - przycisk zatwierdzający o treści `Rezerwuj`.
+5. **Blok komunikatu** (akapit) poniżej formularza przeznaczony na wyświetlanie informacji walidacyjnych lub potwierdzenia rezerwacji.
+
+:::info Stylowanie i skalowalność
+- Elementy formularza, przyciski oraz układ bloków należy ostylować zgodnie z przykładami w **tabeli 1**.
+- Aplikacja musi być napisana uniwersalnie i działać poprawnie także dla innej liczby filmów w tablicy.
+:::
+
+---
+
+### Logika działania i walidacja
+
+Kliknięcie przycisku **Rezerwuj** nie powoduje przeładowania strony i uruchamia walidację danych z formularza:
+
+- **Błędny adres e-mail** (pole puste lub brak znaku `@`) – pod formularzem wyświetlany jest komunikat:
+  > `Nieprawidłowy adres e-mail`
+- **Niepoprawna liczba biletów** (mniejsza lub równa zeru) – wyświetlany jest komunikat:
+  > `Liczba biletów musi być większa od zera`
+- **Brak miejsc** (zamówiona liczba biletów przekracza wartość `seats` dla wybranego seansu) – wyświetlany jest komunikat:
+  > `Brak wystarczającej liczby wolnych miejsc`
+
+**Gdy wszystkie dane są poprawne:**
+1. Liczba wolnych miejsc (`seats`) wybranego filmu w tablicy obiektów zostaje zmniejszona o liczbę zarezerwowanych biletów, co na bieżąco aktualizuje widok repertuaru na ekranie.
+2. Obliczana jest łączna kwota do zapłaty (liczba biletów pomnożona przez `30 zł` dla biletu normalnego lub `20 zł` dla ulgowego).
+3. Pod formularzem wyświetlany jest komunikat według wzoru:
+   > `Zarezerwowano [liczba] bilet(y) na film „[tytuł]” dla [e-mail]. Do zapłaty: [kwota] zł.`
+4. W konsoli przeglądarki wypisywane są dane rezerwacji: tytuł filmu, godzina, adres e-mail, liczba biletów, rodzaj biletu oraz łączna kwota.
+
+:::tip Jakość kodu
+Aplikacja powinna być zapisana czytelnie, z zachowaniem zasad czystego formatowania kodu. Należy stosować znaczące nazwy zmiennych i funkcji.
+:::
+
+
+### Tabela 1. Przykłady zastosowania klas biblioteki Bootstrap
+
+| Klasa Bootstrapa | Zastosowanie w projekcie |
+| :--- | :--- |
+| `container` | Główny kontener aplikacji centrujący treść i nadający marginesy boczne |
+| `d-flex flex-wrap gap-3` | Układ kontenera z blokami filmów – ustawienie kart obok siebie z zawijaniem wierszy |
+| `rounded` | Zaokrąglenie rogów plakatów filmowych |
+| `text-danger fw-bold` | Wyróżnienie komunikatu „Brak wolnych miejsc” kolorem czerwonym i pogrubieniem |
+| `form-label` | Etykiety pól formularza |
+| `form-select` | Lista rozwijana wyboru filmu |
+| `form-control` | Pola wprowadzania danych (`email`, `number`) |
+| `form-check`, `form-check-input`, `form-check-label` | Pola wyboru typu `radio` (rodzaj biletu) wraz z etykietami |
+| `btn btn-primary` | Przycisk „Rezerwuj” |
+| `alert alert-info` | Wyróżnienie komunikatu zwrotnego pod formularzem |
+
+
+----
+
+## Materiały do aplikacji
+
+### `dane.txt`
+```javascript
+{ id: 0, title: "Wyprawa na Marsa", alt: "Plakat filmu Wyprawa na Marsa", filename: "mars.jpg", time: "16:00", seats: 15 },
+{ id: 1, title: "Tajemnica starego zamku", alt: "Plakat filmu Tajemnica starego zamku", filename: "zamek.jpg", time: "17:30", seats: 4 },
+{ id: 2, title: "Koci detektyw", alt: "Plakat filmu Koci detektyw", filename: "kot.jpg", time: "18:15", seats: 20 },
+{ id: 3, title: "Wyścig o północ", alt: "Plakat filmu Wyścig o północ", filename: "wyscig.jpg", time: "19:45", seats: 2 },
+{ id: 4, title: "Echo oceanu", alt: "Plakat filmu Echo oceanu", filename: "ocean.jpg", time: "21:00", seats: 0 }
+
+
+```
+
+
+### Plakaty filmowe
+
+- [Plakt filmu Wyprawa na Marsa](./img/mars.jpeg)
+-[Plakat filmu Tajemnica starego zamku](./img/zamek.jpeg)
+- [Plakat filmu Koci detektyw](img/detektyw.jpeg)
+- [Plakat filmu Wyścig o północy](./img/wyscig.jpeg)
+- [Plakat filmy Echo oceanu](./img/echo.jpeg)
+
+
+
+
+
+
+

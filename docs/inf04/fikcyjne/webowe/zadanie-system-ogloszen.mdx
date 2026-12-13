@@ -1,0 +1,145 @@
+# Zadanie egzaminacyjne: Cyfrowy System Ogłoszeń Szkolnych (Aplikacja webowa)
+
+Za pomocą biblioteki **React.js** wykonaj aplikację kliencką do zarządzania cyfrową tablicą ogłoszeń dla uczniów.
+
+:::info Organizacja plików
+Utwórz folder główny i nazwij go swoim numerem zdającego (**PESEL**). Wewnątrz utwórz podfolder `react`,
+w którym umieścisz kod źródłowy projektu oraz zrzuty ekranu dokumentujące działanie aplikacji.
+:::
+
+---
+
+## Założenia ogólne i źródło danych
+
+- Aplikacja powinna być podzielona w sposób czytelny (możesz wydzielić osobny komponent karty ogłoszenia lub zaimplementować logikę w głównym komponencie z zachowaniem czystego kodu).
+- Dane początkowe pobierz z pliku `dane.json` (z archiwum) lub utwórz w komponencie tablicę zawierającą minimum **5 obiektów** o następującej strukturze:
+  - `id` – unikalny identyfikator liczbowy,
+  - `tresc` – treść ogłoszenia (`string`),
+  - `kategoria` – jedna z wartości: `"Sprawdzian"`, `"Wydarzenie"`, `"Inne"`,
+  - `dniDoTerminu` – liczba całkowita nieujemna (`number`).
+
+---
+
+## Struktura widoku (UI/UX)
+
+1. **Nagłówek główny (`<h1>`)** wyśrodkowany, o treści: `Tablica Ogłoszeń`.
+2. **Panel filtrowania i sortowania**, zawierający:
+   - listę rozwijaną (`<select>`) do filtrowania po kategorii z opcjami: `Wszystkie`, `Sprawdzian`, `Wydarzenie`, `Inne`,
+   - przełącznik (`<input type="checkbox" />`) z etykietą: `Pokaż tylko pilne`,
+   - przycisk lub przełącznik sortowania: `Sortuj według terminu (rosnąco)`.
+3. **Licznik ogłoszeń** wyświetlający aktualną liczbę widocznych komunikatów (np. `Wyświetlane ogłoszenia: 4 z 5`).
+4. **Lista ogłoszeń w formie kafelków (kart)**:
+   - każdy kafelek posiada wyraźne obramowanie, wyświetla kategorię, treść, liczbę dni do terminu oraz przycisk `Oznacz jako przeczytane`,
+   - jeżeli `dniDoTerminu === 0`, na kafelku dodatkowo wyświetla się wyróżniona etykieta `PILNE – DZIŚ!`,
+   - kolor tła kafelka zależy od kategorii ogłoszenia:
+
+| Kategoria | Kolor tła kafelka |
+| :--- | :--- |
+| `Sprawdzian` | delikatnie czerwony |
+| `Wydarzenie` | delikatnie zielony |
+| `Inne` | delikatnie niebieski |
+
+   - jeśli po zastosowaniu filtrów lub usunięciu kart lista jest pusta, zamiast kafelków wyświetl komunikat: `Brak ogłoszeń spełniających wybrane kryteria.`
+5. **Formularz dodawania nowego ogłoszenia** (pod listą lub w bocznym panelu), zawierający:
+   - pole tekstowe na treść ogłoszenia,
+   - listę rozwijaną z wyborem kategorii (`Sprawdzian`, `Wydarzenie`, `Inne`),
+   - pole liczbowe na liczbę dni do terminu (wartość domyślna `1`),
+   - przycisk `Dodaj ogłoszenie`,
+   - miejsce na komunikat błędu walidacji.
+
+:::tip Stylowanie
+Do ostylowania interfejsu możesz wykorzystać czysty CSS lub bibliotekę Bootstrap (zgodnie z dostępnością na stanowisku).
+Tło aplikacji powinno być jasne, a układ kafelków czytelny (np. Flexbox lub CSS Grid z zawijaniem wierszy).
+:::
+
+---
+
+## Logika działania (React)
+
+- **Zarządzanie stanem (`useState`):** aplikacja przechowuje w stanie listę ogłoszeń, wybraną kategorię, status filtra pilności, stan sortowania oraz wartości pól formularza.
+- **Łączone filtrowanie i sortowanie:**
+  - filtry (kategoria oraz `Pokaż tylko pilne`, czyli `dniDoTerminu <= 3`) muszą działać **jednocześnie** (np. tylko pilne sprawdziany),
+  - włączenie sortowania układa widoczne ogłoszenia od najmniejszej do największej wartości `dniDoTerminu` bez mutowania oryginalnej tablicy w stanie.
+- **Usuwanie z widoku:** kliknięcie przycisku `Oznacz jako przeczytane` usuwa dane ogłoszenie ze stanu komponentu (aktualizując jednocześnie licznik).
+- **Dodawanie ogłoszenia z walidacją:**
+  - wysłanie formularza nie może przeładowywać strony (`e.preventDefault()`),
+  - jeżeli treść jest pusta (lub zawiera same spacje) albo liczba dni jest mniejsza od `0`, wyświetla się odpowiedni komunikat błędu, a ogłoszenie nie zostaje dodane,
+  - dla poprawnych danych tworzony jest nowy obiekt z unikalnym `id`, dodawany do listy w stanie, a pola formularza zostają wyczyszczone.
+
+---
+
+## Dokumentacja i oddanie pracy
+
+1. Uruchom aplikację (`npm start` lub `npm run dev`) i wykonaj zrzuty ekranu przeglądarki, zapisując je w folderze `react`:
+   - `react1.png` – widok początkowy,
+   - `react2.png` – widok po jednoczesnym włączeniu filtra kategorii oraz przełącznika `Pokaż tylko pilne`,
+   - `react3.png` – widok po dodaniu nowego ogłoszenia za pomocą formularza,
+   - `react4.png` – widok po usunięciu jednego z ogłoszeń przyciskiem `Oznacz jako przeczytane`.
+2. Utwórz plik tekstowy `egzamin.txt` w głównym folderze (nazwanym numerem PESEL), zawierający:
+   - nazwę systemu operacyjnego,
+   - środowisko programistyczne (IDE),
+   - wersję Node.js oraz React.
+
+---
+
+## Dane do aplikacji
+
+### Wygląd aplikacji
+<figure style={{ textAlign: 'center', margin: '2rem 0' }}>
+    <img
+    src={require('./img/prototyp-tablica-ogloszen.jpeg').default}
+    alt="Obraz 1. Prototyp interfejsu aplikacji Repertuar kina"
+    style={{
+        maxWidth: '550px',
+        width: '100%',
+        borderRadius: '8px',
+        border: '1px solid #d0d7de',
+        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.08)'
+    }}
+    />
+    <figcaption style={{ marginTop: '0.5rem', fontSize: '0.9rem', color: '#656d76' }}>
+        Obraz 1. Stan początkowy aplikacji
+    </figcaption>
+</figure>
+
+### `dane.json`
+
+```json
+[
+  {
+    "id": 1,
+    "tresc": "Próbny egzamin zawodowy – część teoretyczna w auli głównej.",
+    "kategoria": "Sprawdzian",
+    "dniDoTerminu": 0
+  },
+  {
+    "id": 2,
+    "tresc": "Szkolny turniej siatkówki – zgłoszenia drużyn u nauczycieli WF do piątku.",
+    "kategoria": "Wydarzenie",
+    "dniDoTerminu": 4
+  },
+  {
+    "id": 3,
+    "tresc": "Sprawdzian z matematyki – funkcje kwadratowe i trygonometria.",
+    "kategoria": "Sprawdzian",
+    "dniDoTerminu": 2
+  },
+  {
+    "id": 4,
+    "tresc": "Zbiórka makulatury i elektrośmieci w sali 104 przy wejściu bocznym.",
+    "kategoria": "Inne",
+    "dniDoTerminu": 7
+  },
+  {
+    "id": 5,
+    "tresc": "Wycieczka edukacyjna do Centrum Nauki Kopernik – zbiórka godz. 7:45.",
+    "kategoria": "Wydarzenie",
+    "dniDoTerminu": 1
+  }
+]
+```[cite: 7]
+
+
+```
+
+

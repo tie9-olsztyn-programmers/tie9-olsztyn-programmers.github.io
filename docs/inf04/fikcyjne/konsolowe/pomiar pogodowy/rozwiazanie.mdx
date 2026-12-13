@@ -1,5 +1,5 @@
 ---
-title: Analiza pomiarów pogodowych
+title: Rozwiązanie - Analiza pomiarów pogodowych
 ---
 
 
@@ -296,6 +296,39 @@ Wyobraź sobie rząd teczek ułożonych na biurku. Na okładce każdej teczki je
 4. Powtarzasz ten schemat aż do przedostatniej teczki – ostatnia, największa, zostanie na swoim miejscu automatycznie.
 
 Zauważ ważny szczegół: **zamieniasz całe teczki**, a nie wymazujesz gumką same liczby z okładek – dzięki temu każda temperatura zostaje ze swoją datą.
+
+
+**Przykład „na żywo” – 4 teczki na półce:**
+
+Stan początkowy (indeksy `0`–`3`, nic jeszcze nie jest posortowane):
+- `[0]` **01.04** (`8.5°C`) · `[1]` **02.04** (`11.0°C`) · `[2]` **06.04** (`-1.2°C`) · `[3]` **05.04** (`4.5°C`)
+
+---
+
+**Iteracja 1 (`i = 0`) – ustalamy 1. miejsce na półce**
+- Przeglądamy teczki na pozycjach `0..3`: najniższa temperatura to `-1.2°C` (teczka **06.04**, `indeksMin = 2`).
+- Zamieniamy miejscami teczkę z pozycji `0` i pozycji `2`.
+- Półka po kroku 1 *(część posortowana pogrubiona)*:
+  - **`[0]` 06.04 (`-1.2°C`)** `|` `[1]` 02.04 (`11.0°C`) · `[2]` 01.04 (`8.5°C`) · `[3]` 05.04 (`4.5°C`)
+
+**Iteracja 2 (`i = 1`) – ustalamy 2. miejsce na półce**
+- Pozycji `0` już nie ruszamy. Przeglądamy tylko `1..3`: najniższa temperatura to `4.5°C` (teczka **05.04**, `indeksMin = 3`).
+- Zamieniamy miejscami teczkę z pozycji `1` i pozycji `3`.
+- Półka po kroku 2:
+  - **`[0]` 06.04 (`-1.2°C`) · `[1]` 05.04 (`4.5°C`)** `|` `[2]` 01.04 (`8.5°C`) · `[3]` 02.04 (`11.0°C`)
+
+**Iteracja 3 (`i = 2`) – ustalamy 3. (przedostatnie) miejsce na półce**
+- Pozycje `0..1` są gotowe. Przeglądamy tylko `2..3`: najniższa temperatura to `8.5°C` (teczka **01.04**, `indeksMin = 2`).
+- Teczka już stoi na właściwym miejscu (`indeksMin == i`), więc **nie robimy zamiany**.
+- Półka po kroku 3:
+  - **`[0]` 06.04 (`-1.2°C`) · `[1]` 05.04 (`4.5°C`) · `[2]` 01.04 (`8.5°C`)** `|` `[3]` 02.04 (`11.0°C`)
+
+**Koniec sortowania**
+- Pętla zewnętrzna zatrzymuje się (wykonała `n - 1 = 3` kroki). Ostatnia teczka (**02.04**, `11.0°C`) automatycznie jest największa i stoi na swoim miejscu.
+- Efekt końcowy: **`-1.2°C` → `4.5°C` → `8.5°C` → `11.0°C`** (każda temperatura zachowała swoją oryginalną datę).
+
+
+
 
 ---
 

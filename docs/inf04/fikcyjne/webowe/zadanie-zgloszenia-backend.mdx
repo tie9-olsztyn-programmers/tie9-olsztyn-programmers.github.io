@@ -1,0 +1,85 @@
+# Zadanie egzaminacyjne: System Zgłoszeń Serwisowych (Aplikacja backendowa REST API)
+
+- **Kwalifikacja:** INF.04 – Projektowanie, programowanie i testowanie aplikacji
+- **Numer zadania:** 01-BE
+- **Technologie:** Node.js, Express.js, MongoDB (Mongoose)
+
+:::info Organizacja plików
+Utwórz folder główny i nazwij go swoim numerem zdającego (**PESEL** / numer stanowiska). Wewnątrz utwórz podfoldery:
+- `backend` – kod źródłowy aplikacji serwerowej oraz zrzuty ekranu z testów API,
+- `dokumentacja` – plik `egzamin.txt` z opisem użytych narzędzi.
+:::
+
+---
+
+## Treść zadania
+
+Wykonaj aplikację serwerową typu **REST API**, umożliwiającą zarządzanie zgłoszeniami serwisowymi w bazie danych MongoDB. Komunikacja z API odbywa się w formacie **JSON**.
+
+### Wymagania techniczne i architektura
+- Środowisko uruchomieniowe: **Node.js** z frameworkiem **Express.js**.
+- Baza danych: lokalna instancja **MongoDB** (połączenie przez bibliotekę `mongoose` lub oficjalny sterownik `mongodb`).
+- Podział kodu na warstwy/pliki:
+  - `server.js` (lub `index.js`) – konfiguracja serwera, middleware (`express.json()`), połączenie z bazą danych,
+  - `models/` – schemat i model zgłoszenia (`Ticket.js`),
+  - `routes/` – definicje ścieżek API (`tickets.js`),
+  - *(opcjonalnie)* `controllers/` – logika obsługi żądań.
+- Serwer uruchamiany poleceniem `npm start` lub `node server.js` (domyślny port np. `3000`, z możliwością konfiguracji przez zmienną środowiskową `PORT`).
+
+---
+
+## Struktura danych (kolekcja `tickets`)
+
+Każdy dokument w kolekcji `tickets` powinien zawierać pola:
+
+| Pole | Typ | Wymagania / Wartość domyślna |
+| :--- | :--- | :--- |
+| `title` | `String` | Wymagane, niepuste (po przycięciu białych znaków `trim`) |
+| `priority` | `Number` | Wymagane, liczba całkowita z zakresu `1–5` |
+| `status` | `String` | Dozwolone wartości: `"otwarte"`, `"zamkniete"` (domyślnie `"otwarte"`) |
+| `createdAt` | `Date` | Ustawiane automatycznie na bieżącą datę (`Date.now`) |
+
+---
+
+## Wymagane endpointy
+
+| Metoda i ścieżka | Opis działania | Oczekiwane kody HTTP |
+| :--- | :--- | :--- |
+| `GET /api/tickets` | Zwraca listę zgłoszeń. Obsługuje opcjonalne parametry zapytania (query params): `status` (np. `?status=otwarte`) oraz `minPriority` (np. `?minPriority=4`), zwracając wyniki posortowane malejąco według `priority`. | `200 OK`, `400 Bad Request` |
+| `POST /api/tickets` | Dodaje nowe zgłoszenie na podstawie danych z `req.body` (`title`, `priority`). Zwraca utworzony obiekt. | `201 Created`, `400 Bad Request` |
+| `GET /api/tickets/:id` | Zwraca pojedyncze zgłoszenie na podstawie `_id` z MongoDB. | `200 OK`, `400 Bad Request`, `404 Not Found` |
+| `PATCH /api/tickets/:id/close` | Zmienia `status` wskazanego zgłoszenia na `"zamkniete"` i zwraca zaktualizowany dokument. | `200 OK`, `400 Bad Request`, `404 Not Found` |
+| `DELETE /api/tickets/:id` | Usuwa zgłoszenie o podanym `_id` z bazy danych i zwraca komunikat potwierdzający. | `200 OK`, `400 Bad Request`, `404 Not Found` |
+
+---
+
+## Walidacja i obsługa błędów
+
+1. **Walidacja danych wejściowych (`POST /api/tickets`):**
+   - `title` nie może być puste ani składać się wyłącznie z białych znaków,
+   - `priority` musi być liczbą całkowitą z przedziału `1–5`.
+   - W przypadku błędnych danych serwer zwraca status `400 Bad Request` oraz obiekt JSON z czytelnym opisem błędu (np. `{ "error": "Priorytet musi być liczbą całkowitą z zakresu 1–5." }`).
+2. **Obsługa niepoprawnego identyfikatora `_id`:**
+   - Przekazanie w ścieżce `:id` ciągu znaków niebędącego poprawnym `ObjectId` z MongoDB nie może powodować awarii serwera (kodu `500`) — API powinno zwrócić `400 Bad Request` z komunikatem o błędnym formacie ID.
+3. **Brak zasobu:**
+   - Próba pobrania, zamknięcia lub usunięcia nieistniejącego zgłoszenia zwraca status `404 Not Found` z komunikatem w formacie JSON.
+
+:::tip Testowanie API
+Do przetestowania działania endpointów wykorzystaj wybrane narzędzie klienckie: **Postman**, **Thunder Client** (wtyczka VS Code), **Insomnia** lub polecenie `curl`.
+:::
+
+---
+
+## Dokumentacja i oddanie pracy
+
+1. Wykonaj zrzuty ekranu dokumentujące poprawne działanie API (wraz z widocznym kodem statusu HTTP i odpowiedzią JSON) i zapisz je w folderze `backend`:
+   - `api1.png` – dodanie zgłoszenia (`POST /api/tickets` – status `201`),
+   - `api2.png` – próba dodania błędnego zgłoszenia, np. z `priority: 9` (status `400`),
+   - `api3.png` – pobranie przefiltrowanej listy (`GET /api/tickets?minPriority=4` – status `200`),
+   - `api4.png` – zamknięcie zgłoszenia (`PATCH /api/tickets/:id/close` – status `200`),
+   - `api5.png` – próba pobrania nieistniejącego zgłoszenia (status `404`).
+2. W folderze `dokumentacja` utwórz plik `egzamin.txt` zawierający informacje o systemie operacyjnym, środowisku IDE, wersji Node.js, wersji MongoDB oraz użytym narzędziu do testowania API.
+
+:::warning Przed archiwizacją
+Usuń folder `node_modules` z katalogu `backend`, a następnie spakuj cały folder główny (nazwany numerem PESEL) do jednego archiwum.
+:::
